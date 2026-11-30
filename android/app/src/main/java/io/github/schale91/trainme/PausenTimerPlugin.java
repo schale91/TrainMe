@@ -29,14 +29,19 @@ public class PausenTimerPlugin extends Plugin {
 
     @PluginMethod
     public void start(PluginCall call) {
-        Double ende = call.getDouble("ende");
-        if (ende == null) {
+        // Das Pausenende kommt als Zeitstempel in Millisekunden. Als ganze Zahl liest Android es als Long, und
+        // getDouble() kennt nur Double, Float und Integer: Dann war es null, und der Timer startete nie ("ende fehlt",
+        // App-Protokoll vom 30.11.2026). Deshalb jede Zahl annehmen.
+        Object roh = call.getData().opt("ende");
+        if (!(roh instanceof Number)) {
+            Protokoll.schreibe(getContext(), "pause_ohne_ende", "Pausentimer ohne gültiges Ende aufgerufen: " + (roh == null ? "null" : roh.getClass().getSimpleName()), null);
             call.reject("ende fehlt");
             return;
         }
+        long ende = ((Number) roh).longValue();
         Intent i = new Intent(getContext(), PausenTimerService.class);
         i.setAction(PausenTimerService.START);
-        i.putExtra("ende", ende.longValue());
+        i.putExtra("ende", ende);
         i.putExtra("titel", call.getString("titel", "Pause"));
         i.putExtra("text", call.getString("text", ""));
         ContextCompat.startForegroundService(getContext(), i);
