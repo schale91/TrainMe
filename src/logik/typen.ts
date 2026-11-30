@@ -358,6 +358,8 @@ export interface Profil {
    */
   wochenjournal?: string
   /** Krankheit berücksichtigen: Krank melden mit Hals-Check, Schon- und Rückkehr-Einheiten (siehe logik/krankheit.ts) */
+  /** Töne in der App (Glocke am Pausenende, Hantelscheiben beim Bestwert); undefined = an */
+  toene?: boolean
   krankheit?: boolean
   /** Feste Zusatzeinheiten neben dem Plan (z. B. morgens laufen) */
   bausteine?: Baustein[]

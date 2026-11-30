@@ -78,7 +78,7 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
         <BausteinListe daten={props.daten} aendern={props.aendern} />
       </Seite>
     )
-  if (seite === "timer") return <TimerSeite zurueck={zurueck} />
+  if (seite === "timer") return <TimerSeite zurueck={zurueck} toene={profil.toene} />
   if (seite === "sicherung") return <Sicherung daten={props.daten} ersetzen={props.ersetzen} zuruecksetzen={props.zuruecksetzen} zurueck={zurueck} />
   if (seite === "ueber") return <Ueber zurueck={zurueck} profil={profil} />
   if (seite === "feedback") return <Feedback zurueck={zurueck} />
@@ -148,6 +148,7 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
         </div>
         <Zeile titel="Wochenjournal" untertitel="Vier kurze Fragen am letzten Trainingstag der Woche, Pflicht mit Überspringen" rechts={<Schalter an={!!profil.wochenjournal} label="Wochenjournal" onChange={(an) => props.aendern((d) => void (d.profil!.wochenjournal = an ? heute() : undefined))} />} />
         {!reha ? <Zeile titel="Krankheit" untertitel="„Ich bin krank“ auf Heute: Hals-Check, Pause, Rückkehr in Stufen" rechts={<Schalter an={!!profil.krankheit} label="Krankheit" onChange={(an) => props.aendern((d) => void (d.profil!.krankheit = an || undefined))} />} /> : null}
+        <Zeile titel="Töne" untertitel="Glocke am Pausenende statt des Systemtons, Hantelscheiben beim Bestwert" rechts={<Schalter an={profil.toene !== false} label="Töne" onChange={(an) => props.aendern((d) => void (d.profil!.toene = an ? undefined : false))} />} />
         <Zeile symbol={<SymKachel name="stoppuhr" />} titel="Pausentimer" untertitel="Benachrichtigung und schwebende Uhr" onClick={() => setSeite("timer")} />
       </Gruppe>
       <Gruppe titel="App">
@@ -207,13 +208,13 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
   )
 }
 
-function TimerSeite(props: { zurueck: { text: string; onClick: () => void } }) {
+function TimerSeite(props: { zurueck: { text: string; onClick: () => void }; toene?: boolean }) {
   const [status, setStatus] = useState<{ nativ: boolean; overlay: boolean; benachrichtigung: boolean } | null>(null)
   const [test, setTest] = useState(false)
   const pruefen = () => void timerStatus().then(setStatus)
   // Testpause: prüft Benachrichtigung und schwebende Uhr ohne Training, es wird nichts gespeichert
   const testStarten = () => {
-    void pauseStarten(Date.now() + 20_000, "Testpause", "Nur ein Test, es wird nichts gespeichert")
+    void pauseStarten(Date.now() + 20_000, "Testpause", "Nur ein Test, es wird nichts gespeichert", props.toene !== false)
     setTest(true)
   }
   const testStoppen = () => {
@@ -332,6 +333,7 @@ function Ueber(props: { zurueck: { text: string; onClick: () => void }; profil: 
         <Zeile titel="Rønnestad et al. 2011" untertitel="Krafterhalt in der Saison, Journal of Strength and Conditioning Research" />
         {golf ? <Zeile titel="Ehlert 2020" untertitel="Krafttraining und Golfleistung, Journal of Sports Sciences" /> : null}
         {sp.indexOf("fussball") >= 0 ? <Zeile titel="van der Horst et al. 2015, Harøy et al. 2019" untertitel="Verletzungsvorbeugung im Fußball" /> : null}
+        <Zeile titel="Kenney (kenney.nl)" untertitel="Rangabzeichen und Töne (Glocke, Hantelscheiben), frei nutzbar unter CC0" />
         <Zeile titel="Titleist Performance Institute" untertitel={golf ? "Golf-Screening, mytpi.com" : "Orientierungswerte für einige Beweglichkeitstests, mytpi.com"} />
       </Gruppe>
       <p className="hinweistext">TrainMe nimmt bei Beschwerden Rücksicht, ersetzt aber keine ärztliche oder physiotherapeutische Behandlung.</p>

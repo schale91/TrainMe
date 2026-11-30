@@ -55,6 +55,8 @@ public class PausenTimerService extends Service {
     private TextView zeitAnzeige;
     private TextView titelAnzeige;
     private boolean fertig;
+    /** am Ende die Glocke von TrainMe (res/raw/pause_ende), sonst der Benachrichtigungston des Systems */
+    private boolean glocke = true;
     /** letzte gemeldete Sichtbarkeit der Blase (View.VISIBLE, View.GONE ...) oder -1 */
     private int blaseSichtbar = -1;
     private int sichtbarMeldungen;
@@ -90,6 +92,7 @@ public class PausenTimerService extends Service {
         ende = intent.getLongExtra("ende", System.currentTimeMillis() + 90000);
         titel = intent.getStringExtra("titel") != null ? intent.getStringExtra("titel") : "Pause";
         text = intent.getStringExtra("text") != null ? intent.getStringExtra("text") : "";
+        glocke = intent.getBooleanExtra("glocke", true);
         fertig = false;
         sichtbarMeldungen = 0;
         JSONObject g = Protokoll.geraet(this);
@@ -203,14 +206,17 @@ public class PausenTimerService extends Service {
         Protokoll.schreibe(this, "pause_ende", "Pause vorbei, Ton und Vibration", Protokoll.kv("blase", blase != null));
         fertig = true;
         vibrieren();
-        try {
-            Ringtone r = RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
-            if (r != null) {
-                if (Build.VERSION.SDK_INT >= 21) r.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
-                r.play();
+        // Glocke von TrainMe, sonst (Töne aus oder Fehler) der Benachrichtigungston des Systems
+        if (!(glocke && glockeSpielen())) {
+            try {
+                Ringtone r = RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+                if (r != null) {
+                    if (Build.VERSION.SDK_INT >= 21) r.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+                    r.play();
+                }
+            } catch (Exception ignored) {
+                // ohne Ton
             }
-        } catch (Exception ignored) {
-            // ohne Ton
         }
         Notification n = new NotificationCompat.Builder(this, KANAL_ENDE)
             .setSmallIcon(R.drawable.ic_timer)
@@ -237,6 +243,24 @@ public class PausenTimerService extends Service {
             aufraeumen();
             stopSelf();
         }, 4000);
+    }
+
+    /** Glockenschlag (Kenney „Impact Sounds“, CC0) als Wecker-Ton, damit er auch bei lautlosen Medien zu hören ist */
+    private boolean glockeSpielen() {
+        try {
+            android.media.MediaPlayer mp = new android.media.MediaPlayer();
+            mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            android.content.res.AssetFileDescriptor fd = getResources().openRawResourceFd(R.raw.pause_ende);
+            mp.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+            fd.close();
+            mp.setOnCompletionListener(android.media.MediaPlayer::release);
+            mp.prepare();
+            mp.start();
+            return true;
+        } catch (Exception e) {
+            Protokoll.schreibe(this, "glocke_fehler", "Glocke nicht gespielt: " + e.getClass().getSimpleName() + ": " + e.getMessage(), null);
+            return false;
+        }
     }
 
     private void vibrieren() {

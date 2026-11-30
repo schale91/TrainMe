@@ -26,6 +26,8 @@ import { Blatt, Gruppe, Icon, Seite, useEbene, Zeile } from "./ios"
 import { pauseStarten, pauseStoppen } from "./pausenTimer"
 import { ebeneOeffnen } from "./navigation"
 import { bruecke } from "./lebenswelt"
+import { spiele } from "./toene"
+import { Capacitor } from "@capacitor/core"
 import { ROLLE, WT_LANG, datumText, grundText, zahl } from "./texte"
 import { UebungInfoBlatt } from "./UebungInfo"
 import { Sym } from "./symbole"
@@ -98,21 +100,13 @@ function startSaetze(p: Platz, daten: Daten, form: Satzform = "gleich", lasten: 
   return saetze.map((s, k) => (k === 0 ? { ...s, art: "top" as const } : { ...s, last: backoffLast(last, lasten), art: "backoff" as const }))
 }
 
-function piep() {
-  try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    const ctx = new Ctx()
-    const o = ctx.createOscillator()
-    const g = ctx.createGain()
-    o.frequency.value = 880
-    g.gain.value = 0.15
-    o.connect(g)
-    g.connect(ctx.destination)
-    o.start()
-    o.stop(ctx.currentTime + 0.35)
-  } catch {
-    /* ohne Ton */
-  }
+/**
+ * Ton am Ende der Pause in der App. In der eigenständigen Android-App klingelt der native Timer selbst (mit derselben
+ * Glocke), dann hier nicht noch einmal; im Browser, auf dem iPhone und eingebettet in der Lebenswelt die Glocke.
+ */
+function pausenTon(an: boolean | undefined) {
+  if (Capacitor.isNativePlatform() && !bruecke()) return
+  spiele("glocke", an)
 }
 
 /** Für die Suche: klein, ohne Umlaute und Bindestriche */
@@ -234,7 +228,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
   useEffect(() => {
     if (pauseBis !== null && rest <= 0 && !gepiept.current) {
       gepiept.current = true
-      piep()
+      pausenTon(profil.toene)
       setPauseBis(null)
     }
   }, [rest, pauseBis])
@@ -245,7 +239,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     setPauseGrund(grund ?? null)
     setJetzt(Date.now())
     if (bis === null) void pauseStoppen()
-    else void pauseStarten(bis, "Pause", naechste ? "Danach: " + naechste : "")
+    else void pauseStarten(bis, "Pause", naechste ? "Danach: " + naechste : "", profil.toene !== false)
   }
 
   const setSatz = (i: number, k: number, neu: Partial<Eingabe>) => setSaetze(saetze.map((ss, a) => (a === i ? ss.map((s, b) => (b === k ? { ...s, ...neu } : s)) : ss)))
@@ -330,6 +324,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
       const b = p.rolle === "schnellkraft" || u.muster.indexOf("schnellkraft") === 0 ? null : neuerBestwert(heute, bisher, u.id, einheit.datum)
       if (b && b.neu > (gefeiert.current[i] ?? 0) + 1e-9) {
         gefeiert.current[i] = b.neu
+        spiele("scheibe", profil.toene)
         setToast(
           "Neuer Bestwert: " + u.name + (s.last ? ", Maximum etwa " + zahl(Math.round(b.neu * 2) / 2) + " kg (bisher " + zahl(Math.round(b.alt * 2) / 2) + " kg)" : u.belastung === "zeit" ? ", " + b.neu + " s (bisher " + b.alt + " s)" : ", " + b.neu + " Wiederholungen (bisher " + b.alt + ")"),
         )
@@ -756,7 +751,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     setJetzt(t)
     setPauseBis(null)
     setWechsel(null)
-    void pauseStarten(t + aufrMin * 60000, "Aufräumen", "Danach Training beenden")
+    void pauseStarten(t + aufrMin * 60000, "Aufräumen", "Danach Training beenden", profil.toene !== false)
   }
   useEffect(() => {
     if (beginn !== null && aufrMin > 0 && alleFertig && aufraeumenAb === null) aufraeumenStarten()
