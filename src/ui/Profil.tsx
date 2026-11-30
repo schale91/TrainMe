@@ -10,7 +10,7 @@ import type { Daten, Profil as ProfilT } from "../logik/typen"
 import { Blatt, Gruppe, Schalter, Seite, Segment, Zeile } from "./ios"
 import { BausteinListe } from "./Bausteine"
 import { rehaAktiv } from "../logik/reha"
-import { benachrichtigungErlauben, overlayErlauben, timerStatus } from "./pausenTimer"
+import { benachrichtigungErlauben, overlayErlauben, pauseStarten, pauseStoppen, timerStatus } from "./pausenTimer"
 import { AusnahmenEditor, Grunddaten, KoerperEditor, OrteEditor, SportWahl, WocheEditor } from "./Profilteile"
 import { dateiTeilen } from "./teilen"
 import Feedback from "./Feedback"
@@ -209,7 +209,17 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
 
 function TimerSeite(props: { zurueck: { text: string; onClick: () => void } }) {
   const [status, setStatus] = useState<{ nativ: boolean; overlay: boolean; benachrichtigung: boolean } | null>(null)
+  const [test, setTest] = useState(false)
   const pruefen = () => void timerStatus().then(setStatus)
+  // Testpause: prüft Benachrichtigung und schwebende Uhr ohne Training, es wird nichts gespeichert
+  const testStarten = () => {
+    void pauseStarten(Date.now() + 20_000, "Testpause", "Nur ein Test, es wird nichts gespeichert")
+    setTest(true)
+  }
+  const testStoppen = () => {
+    void pauseStoppen()
+    setTest(false)
+  }
   useEffect(() => {
     pruefen()
     const zurueck = () => document.visibilityState === "visible" && pruefen()
@@ -224,6 +234,15 @@ function TimerSeite(props: { zurueck: { text: string; onClick: () => void } }) {
         <Zeile titel="Benachrichtigung mit Restzeit" untertitel="Auch auf dem Sperrbildschirm" rechts={<Schalter an={!!status?.benachrichtigung} onChange={() => void benachrichtigungErlauben().then(pruefen)} label="Benachrichtigung" />} />
         <Zeile titel="Über anderen Apps" untertitel="Schwebende Uhr, z. B. über YouTube" rechts={<Schalter an={!!status?.overlay} onChange={() => void overlayErlauben()} label="Über anderen Apps" />} />
       </Gruppe>
+      {status?.nativ || modus() === "eingebettet" ? (
+        <Gruppe titel="Testen" fuss="Startet eine Pause von 20 Sekunden, ganz ohne Training; es wird nichts gespeichert. Danach TrainMe verlassen, zum Beispiel zum Startbildschirm oder zu YouTube: Die Uhr sollte schweben, die Benachrichtigung die Restzeit zeigen, und am Ende klingelt und vibriert es.">
+          {test ? (
+            <Zeile symbol={<SymKachel name="stoppuhr" />} titel="Testpause stoppen" onClick={testStoppen} pfeil={false} />
+          ) : (
+            <Zeile symbol={<SymKachel name="stoppuhr" />} titel="Testpause starten (20 s)" onClick={testStarten} pfeil={false} />
+          )}
+        </Gruppe>
+      ) : null}
     </Seite>
   )
 }
