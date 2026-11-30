@@ -116,6 +116,17 @@ function VorschlagKarte(props: { v: Vorschlag; daten: Daten; aendern: Aendern; f
       "Für den Muskel zählen nur Sätze, die du wirklich machst: Ohne die Zusatzsätze passt mehr vom eigentlichen Plan in deine Zeit."
     knopf = summe === 1 ? "Zusatzsatz zurücknehmen" : summe + " Zusatzsätze zurücknehmen"
     los = () => ja("Zusatzsätze zurückgenommen. Der Plan gilt wieder wie im Kraftbuch.")
+  } else if (v.art === "erholung") {
+    const summe = v.teile.reduce((n, t) => n + t.minus, 0)
+    const kg = (x: number) => zahl(Math.round(x * 2) / 2) + " kg"
+    titel = v.gruppenName + ": nicht wieder voll erholt"
+    text =
+      "Zweimal hintereinander lag dein erster Satz für " + v.gruppenName + " mehr als 5 % unter dem letzten Mal (geschätztes Maximum: " +
+      v.belege.map((b) => b.name + " " + datumText(b.datum) + ": " + kg(b.alt) + " → " + kg(b.neu)).join("; ") +
+      "). Der Muskel war bis zur nächsten Einheit also noch nicht wieder voll da. Muskelkater sagt darüber wenig, die Leistung schon (Nosaka u. a. 2002). " +
+      "Vorschlag: " + v.teile.map((t) => "ein Satz weniger bei " + t.name).join(", ") + ". Weniger Sätze, die du erholt machst, bringen mehr als viele, die schon müde beginnen."
+    knopf = summe === 1 ? "Einen Satz weniger" : summe + " Sätze weniger"
+    los = () => ja("Ab dem nächsten Mal: " + v.teile.map((t) => "ein Satz weniger bei " + t.name).join(", ") + ". Rücknehmen geht unter „Übernommen“.")
   } else {
     titel = v.name + ": Variante wechseln"
     text = "Seit drei Einheiten kein neuer Bestwert. Erst Schlaf, Essen und Technik prüfen; hilft das nicht, bringt eine andere Variante derselben Bewegung oft neuen Fortschritt."
@@ -167,7 +178,10 @@ function Volumen(props: { r: Rueckblick; ziel: boolean }) {
         const wenig = props.ziel && r.wochenImSchnitt >= 2 && s < SAETZE_MIN
         return (
           <div key={g.id} className="volumenzeile">
-            <span className="volumenname">{g.name}</span>
+            <span className="volumenname">
+              {g.name}
+              {r.erholung[g.id] ? <small className={"erholmarke " + r.erholung[g.id]}>{r.erholung[g.id] === "knapp" ? "nicht erholt" : "erholt"}</small> : null}
+            </span>
             <span className="volumenbalken" role="img" aria-label={g.name + ": " + zahl(s) + " Sätze je Woche"}>
               <span className="fuellung" style={{ width: Math.min(100, (s / max) * 100) + "%", background: wenig ? "var(--gold)" : props.ziel ? "var(--gruen)" : "var(--akzent)" }} />
               {props.ziel ? <span className="zielstrich" style={{ left: (SAETZE_MIN / max) * 100 + "%" }} /> : null}
@@ -199,7 +213,7 @@ export function RueckblickBlatt(props: { offen: boolean; onClose: () => void; da
   const r = useMemo(() => rueckblick(daten, montag, tag), [daten, montag, tag])
   const aendern: Aendern = props.aendern || (() => undefined)
   const ziel = daten.profil?.ziel === "muskelaufbau"
-  const plus = Object.entries(daten.satzplus || {}).filter(([id, x]) => x.n > 0 && uebung(id))
+  const plus = Object.entries(daten.satzplus || {}).filter(([id, x]) => x.n !== 0 && uebung(id))
   const diese = montagVon(tag)
   const gruppeVon = (id: string) => MUSKELGRUPPEN.find((g) => anteil(uebung(id)!, g) === 1)?.name
   return (
@@ -256,7 +270,7 @@ export function RueckblickBlatt(props: { offen: boolean; onClose: () => void; da
             <Zeile
               key={id}
               titel={uebung(id)!.name}
-              untertitel={"+" + x.n + (x.n === 1 ? " Satz" : " Sätze") + (gruppeVon(id) ? " für " + gruppeVon(id) : "") + " · seit " + datumText(x.seit)}
+              untertitel={(x.n > 0 ? "+" : "−") + Math.abs(x.n) + (Math.abs(x.n) === 1 ? " Satz" : " Sätze") + (gruppeVon(id) ? " für " + gruppeVon(id) : "") + (x.n < 0 ? " (Erholung)" : "") + " · seit " + datumText(x.seit)}
               rechts={
                 <button type="button" className="knopf klein leise" onClick={() => aendern((d) => satzplusWeg(d, id))}>
                   Zurücknehmen
@@ -271,6 +285,7 @@ export function RueckblickBlatt(props: { offen: boolean; onClose: () => void; da
       <Volumen r={r} ziel={ziel} />
       <p className="hinweistext klein">
         Ø: Durchschnitt der letzten {r.wochenImSchnitt || 0} abgeschlossenen Wochen mit Training. Ein Satz zählt voll für den Zielmuskel der Übung und halb für Muskeln, die deutlich mitarbeiten.
+        {Object.keys(r.erholung).length ? " „erholt“ oder „nicht erholt“: Wie dein erster Satz im Vergleich zum letzten Mal derselben Übung ausfiel (ohne Entlastung, Krankheit, Testtage und schwache Tagesform laut Uhr). „Nicht erholt“ erst nach zwei schwächeren Einheiten hintereinander." : ""}
         {ziel ? " Für den Muskelaufbau bringen mindestens " + SAETZE_MIN + " Sätze je Muskelgruppe und Woche mehr als weniger (Schoenfeld u. a. 2017), günstig sind für Trainierte etwa 12 bis 20 (Baz-Valle u. a. 2022)." : ""}
       </p>
 
