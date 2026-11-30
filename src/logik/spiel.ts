@@ -23,8 +23,13 @@ export function stufe(xp: number): { stufe: number; imLevel: number; noetig: num
 
 export const STUFEN_NAMEN = ["Neuling", "Anfänger", "Dranbleiber", "Stammgast", "Eisenfreund", "Routinier", "Kraftpaket", "Athlet", "Meister", "Legende"]
 
+/** Rang zur Stufe: 1 bis 10, alle drei Stufen ein neuer Name und ein neues Abzeichen */
+export function rangVon(n: number): number {
+  return Math.min(STUFEN_NAMEN.length, Math.max(1, Math.floor((n - 1) / 3) + 1))
+}
+
 export function stufenName(n: number): string {
-  return STUFEN_NAMEN[Math.min(STUFEN_NAMEN.length - 1, Math.floor((n - 1) / 3))]
+  return STUFEN_NAMEN[rangVon(n) - 1]
 }
 
 /** Bestwert einer Übung in einem Protokoll: geschätztes Maximum, Wiederholungen oder Sekunden. */

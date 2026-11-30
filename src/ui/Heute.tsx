@@ -6,7 +6,8 @@ import { BausteinWoche } from "./Bausteine"
 import { faktDesTages } from "../daten/fakten"
 import { BLOCK_WOCHEN, blockWoche, istEntlastung } from "../logik/progression"
 import { MOBIL_SCHWERPUNKTE, heute, mobilitaetsEinheit, montagVon, plusTage, schwachstellen, wochenplan, type MobilSchwerpunkt } from "../logik/plan"
-import { serie, stufe, stufenName } from "../logik/spiel"
+import { rangVon, serie, stufe, stufenName } from "../logik/spiel"
+import { RangAbzeichen } from "./Rang"
 import type { Daten, Einheit } from "../logik/typen"
 import { tagesform } from "./gesundheit"
 import { tagMuskelnText } from "../logik/tagmuskeln"
@@ -158,6 +159,7 @@ export default function Heute(props: { daten: Daten; oeffnen: (e: Einheit) => vo
       <div className="statuszeile">
         {props.lebenswelt ? null : (
           <span className="statusmarke stufe">
+            <RangAbzeichen rang={rangVon(s.stufe)} />
             <small>Stufe {s.stufe}</small>
             <b>{stufenName(s.stufe)}</b>
             <Fortschrittsbalken wert={s.imLevel} max={s.noetig} farbe="var(--gold)" hoehe={4} />

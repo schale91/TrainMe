@@ -44,6 +44,7 @@ public class PausenTimerPlugin extends Plugin {
         i.putExtra("ende", ende);
         i.putExtra("titel", call.getString("titel", "Pause"));
         i.putExtra("text", call.getString("text", ""));
+        i.putExtra("glocke", !Boolean.FALSE.equals(call.getBoolean("glocke", true)));
         ContextCompat.startForegroundService(getContext(), i);
         call.resolve();
     }

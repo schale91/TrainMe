@@ -57,3 +57,12 @@ describe("Export und Import", () => {
     expect(() => importieren("{\"a\":1}")).toThrow()
   })
 })
+
+describe("Rangabzeichen", () => {
+  it("alle drei Stufen ein neuer Rang, höchstens 10", async () => {
+    const { rangVon, stufenName } = await import("../src/logik/spiel")
+    expect([1, 3, 4, 6, 7, 28, 30, 31, 99].map(rangVon)).toEqual([1, 1, 2, 2, 3, 10, 10, 10, 10])
+    expect(stufenName(1)).toBe("Neuling")
+    expect(stufenName(99)).toBe("Legende")
+  })
+})
