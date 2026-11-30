@@ -228,10 +228,11 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
       const { prozent: _p, basis: _b, ...rest } = pu0
       pu = { ...rest, id: tausch, name: uebung(tausch)!.name }
     }
-    // Aus dem Wochenrückblick übernommen: mehr Sätze (höchstens sechs je Übung)
-    // Nicht bei Vorgaben in Prozent vom Maximum oder auf Zeit: die legt der Plan fest.
+    // Aus dem Wochenrückblick übernommen: mehr Sätze (höchstens sechs je Übung) oder nach dem Erholungs-Check weniger
+    // (mindestens einer). Nicht bei Vorgaben in Prozent vom Maximum oder auf Zeit: die legt der Plan fest.
     const mehr = pu.prozent || pu.zeit ? 0 : (daten.satzplus?.[idVon(pu)]?.n ?? 0)
     if (mehr > 0) pu = { ...pu, saetze: Math.min(6, pu.saetze + mehr) }
+    else if (mehr < 0) pu = { ...pu, saetze: Math.max(1, pu.saetze + mehr) }
     // Satzzahl nur für diesen Tag geändert: gilt so, wie sie eingestellt wurde
     const eigeneSaetze = eigens?.saetze?.[String(i)]
     if (typeof eigeneSaetze === "number" && eigeneSaetze >= 1) pu = { ...pu, saetze: Math.min(10, Math.round(eigeneSaetze)) }
@@ -247,6 +248,8 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
   for (const pu of tag.uebungen) if (pu.hinweis) hinweise.push(pu.name + ": " + pu.hinweis)
   const mehr = Array.from(new Set(plaetze.filter((p, i) => (daten.satzplus?.[p.uebung.id]?.n ?? 0) > 0 && !tag.uebungen[i].prozent && !tag.uebungen[i].zeit).map((p) => p.uebung.name + " (+" + daten.satzplus![p.uebung.id].n + ")")))
   if (mehr.length) hinweise.push("Mehr Sätze als im Plan bei " + mehr.join(", ") + " (aus deinem Wochenrückblick übernommen).")
+  const weniger = Array.from(new Set(plaetze.filter((p, i) => (daten.satzplus?.[p.uebung.id]?.n ?? 0) < 0 && !tag.uebungen[i].prozent && !tag.uebungen[i].zeit).map((p) => p.uebung.name + " (" + daten.satzplus![p.uebung.id].n + ")")))
+  if (weniger.length) hinweise.push("Weniger Sätze als im Plan bei " + weniger.join(", ") + " (Erholungs-Check aus deinem Wochenrückblick).")
   if (profil.beschwerden.length) hinweise.push("Du hast Beschwerden eingetragen. Der eigene Plan wird dafür nicht angepasst: Übungen, die wehtun, tauschen oder auslassen.")
   const minuten = Math.round(8 + plaetze.reduce((s, p) => s + (p.vorgabe.saetze * (40 + (p.gruppe ? p.vorgabe.pause_s / 2 : p.vorgabe.pause_s))) / 60, 0))
   return { datum, titel: tag.titel, art: "kraft", ort: ortIndex, minuten, plaetze, hinweise, plan_nr: tag.nr }

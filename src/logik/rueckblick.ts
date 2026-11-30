@@ -12,6 +12,9 @@ import { idVon, mitErsatz, offenePlanTage } from "./eigenerPlan"
 import { satzZahl } from "./dropsatz"
 import { schonTage, wocheMitKrankheit } from "./krankheit"
 import { belastbaresE1rm, plateau } from "./progression"
+import { erholungJeGruppe, erholungsVergleiche, type ErholungsStand, type Vergleich } from "./erholung"
+import { alleTage, formSchwach } from "./gesundheit"
+import { rehaAktiv } from "./reha"
 import type { Daten, Muskel, Protokoll, Uebung } from "./typen"
 
 export const MUSKELGRUPPEN: { id: string; name: string; muskeln: Muskel[] }[] = [
@@ -192,6 +195,11 @@ export type Vorschlag =
    * länger: sie zurücknehmen. ueber_min: so viel braucht der Plan im Mittel mehr als budget.
    */
   | { art: "zurueck"; schluessel: string; teile: { uebung: string; name: string; plus: number }[]; ueber_min: number; budget: number }
+  /**
+   * Erholungs-Check (logik/erholung.ts): Die Muskelgruppe war zweimal hintereinander nicht wieder voll da. Vorschlag:
+   * je ein Satz weniger bei bis zu zwei Übungen des eigenen Plans; belege: die beiden Vergleiche.
+   */
+  | { art: "erholung"; schluessel: string; gruppe: string; gruppenName: string; teile: { uebung: string; name: string; minus: number }[]; belege: (Vergleich & { name: string })[] }
 
 export interface SatzTeil {
   uebung: string
@@ -216,7 +224,32 @@ export interface Rueckblick {
    * vier Einheiten bis Wochenende, ab drei). Ab PLAN_ZU_LANG_MIN kürzt die App regelmäßig, dann keine weiteren Sätze.
    */
   planZeit: { einheiten: number; ueber_min: number; budget: number } | null
+  /** Erholungs-Check je Muskelgruppe bis Ende der Woche (nur Gruppen mit Urteil; in der Reha leer) */
+  erholung: Record<string, ErholungsStand>
   vorschlaege: Vorschlag[]
+}
+
+/**
+ * Tage, die für den Erholungs-Check zählen: keine Entlastung, keine Krankheit oder Schon-Einheit, kein Testtag, keine
+ * deutlich schwache Tagesform laut Uhr (dann sagt ein schwacher erster Satz nichts über den Muskel).
+ */
+function erholungZaehlt(daten: Daten, heute: string): (datum: string) => boolean {
+  const schon = schonTage(daten, heute)
+  const raus = new Set(daten.erledigt.filter((e) => e.entlastung || /test/i.test(e.titel || "")).map((e) => e.datum))
+  const tage = alleTage(daten)
+  const reihe = Object.keys(tage).sort()
+  return (d) => {
+    if (schon(d) || raus.has(d)) return false
+    if (!tage[d]) return true
+    return formSchwach(tage[d], reihe.filter((x) => x < d).map((x) => tage[x])).punkte < 2
+  }
+}
+
+/** Muskelgruppe, die eine Kraftübung direkt trainiert (Zielmuskel), oder null */
+function hauptgruppe(id: string): string | null {
+  const u = uebung(id)
+  if (!u || u.art !== "kraft") return null
+  return MUSKELGRUPPEN.find((g) => anteil(u, g) === 1)?.id ?? null
 }
 
 const halb = (x: number) => Math.round(x * 2) / 2
@@ -250,6 +283,12 @@ export function rueckblick(daten: Daten, montag: string, heute: string): Rueckbl
   const zuLang = !!planZeit && planZeit.ueber_min >= PLAN_ZU_LANG_MIN
 
   const profil = daten.profil
+  // Erholungs-Check je Muskelgruppe (nicht in der Reha: dort steuern Schmerz und Phase)
+  const reha = !!profil && rehaAktiv(profil)
+  const vergleiche = reha ? [] : erholungsVergleiche(daten.protokoll, hauptgruppe, erholungZaehlt(daten, heute))
+  const erholt = erholungJeGruppe(vergleiche, plus(ende, -1))
+  const erholung: Record<string, ErholungsStand> = {}
+  for (const [g, x] of Object.entries(erholt)) erholung[g] = x.stand
   const weg = daten.rueckblick?.weg || {}
   const ruht = (k: string) => !!weg[k] && tageZwischen(weg[k], heute) < RUHE_TAGE
   const vorschlaege: Vorschlag[] = []
@@ -283,7 +322,8 @@ export function rueckblick(daten: Daten, montag: string, heute: string): Rueckbl
     let n = 0
     for (const g of wenig) {
       const k = "saetze:" + g.id
-      if (ruht(k) || n >= 3) continue
+      // nicht wieder voll erholt: erst recht keine Sätze dazu
+      if (ruht(k) || n >= 3 || erholung[g.id] === "knapp") continue
       // schon mehr Sätze für diese Gruppe unterwegs: erst wirken lassen
       const unterwegs = Object.entries(satzplus).some(([id, x]) => x.n > 0 && tageZwischen(x.seit, heute) < WIRKT_TAGE && !!uebung(id) && anteil(uebung(id)!, g) === 1)
       if (unterwegs) continue
@@ -369,7 +409,41 @@ export function rueckblick(daten: Daten, montag: string, heute: string): Rueckbl
       .sort((a, b) => a.name.localeCompare(b.name, "de"))
     if (teile.length) vorschlaege.push({ art: "zurueck", schluessel: "zurueck", teile, ueber_min: planZeit.ueber_min, budget: planZeit.budget })
   }
-  return { montag, laufend, woche, schnitt, wochenImSchnitt: wochen.length, trends: tr, zeit, planZeit, vorschlaege }
+  // 6. Erholungs-Check: Muskelgruppe zweimal hintereinander nicht wieder voll da → je ein Satz weniger bei bis zu zwei
+  // Übungen des eigenen Plans (nur dort lassen sich Sätze dauerhaft ändern)
+  if (profil && !reha && profil.planart === "eigen" && daten.eigenerPlan) {
+    const kommend = offenePlanTage(daten, 10).slice(0, 10)
+    const satzplus = daten.satzplus || {}
+    for (const g of MUSKELGRUPPEN) {
+      const e = erholt[g.id]
+      const k = "erholung:" + g.id
+      if (!e || e.stand !== "knapp" || ruht(k)) continue
+      // gerade erst weniger übernommen: erst wirken lassen
+      const unterwegs = Object.entries(satzplus).some(([id, x]) => x.n < 0 && tageZwischen(x.seit, heute) < WIRKT_TAGE && hauptgruppe(id) === g.id)
+      if (unterwegs) continue
+      const zahl = new Map<string, { saetze: number; n: number }>()
+      for (const t of kommend)
+        for (const pu0 of t.uebungen) {
+          const pu = mitErsatz(daten, pu0)
+          const id = idVon(pu)
+          if (pu.prozent || pu.zeit || hauptgruppe(id) !== g.id) continue
+          const jetzt = pu.saetze + (satzplus[id]?.n ?? 0)
+          const z = zahl.get(id) || { saetze: jetzt, n: 0 }
+          z.n++
+          z.saetze = Math.max(z.saetze, jetzt)
+          zahl.set(id, z)
+        }
+      // mindestens zwei Sätze bleiben je Übung; zuerst die Übungen mit den meisten Sätzen
+      const teile = Array.from(zahl.entries())
+        .filter(([, z]) => z.saetze >= 3)
+        .sort((a, b) => b[1].saetze - a[1].saetze || b[1].n - a[1].n || a[0].localeCompare(b[0]))
+        .slice(0, 2)
+        .map(([id]) => ({ uebung: id, name: uebung(id)!.name, minus: 1 }))
+      if (!teile.length) continue
+      vorschlaege.push({ art: "erholung", schluessel: k, gruppe: g.id, gruppenName: g.name, teile, belege: e.belege.map((v) => ({ ...v, name: uebung(v.uebung)?.name ?? v.uebung })) })
+    }
+  }
+  return { montag, laufend, woche, schnitt, wochenImSchnitt: wochen.length, trends: tr, zeit, planZeit, erholung, vorschlaege }
 }
 
 /** Vorschlag übernehmen. wahl: bei „tauschen“ die neue Übung. */
@@ -388,6 +462,14 @@ export function uebernehmen(d: Daten, v: Vorschlag, heute: string, wahl?: string
     if (d.profil) d.profil.ausgeschlossen = [...d.profil.ausgeschlossen.filter((x) => x !== v.uebung && x !== wahl), v.uebung]
   } else if (v.art === "zurueck") {
     for (const t of v.teile) satzplusWeg(d, t.uebung)
+  } else if (v.art === "erholung") {
+    const neu = { ...(d.satzplus || {}) }
+    for (const t of v.teile) {
+      const n = (neu[t.uebung]?.n ?? 0) - t.minus
+      if (n === 0) delete neu[t.uebung]
+      else neu[t.uebung] = { n, seit: heute }
+    }
+    d.satzplus = neu
   } else if (v.art === "zeit" && d.profil) {
     d.profil.woche = d.profil.woche.map((t) => (t.art === "training" && (t.minuten || 0) < v.minuten_neu ? { ...t, minuten: v.minuten_neu } : t))
   }

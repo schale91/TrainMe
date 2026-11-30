@@ -3964,3 +3964,17 @@ h2,
 .fitzeile .chips {
   margin-top: 4px;
 }
+
+/* Erholungs-Check im Wochenrückblick */
+.erholmarke {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.erholmarke.erholt {
+  color: var(--gruen);
+}
+.erholmarke.knapp {
+  color: var(--gold);
+}
