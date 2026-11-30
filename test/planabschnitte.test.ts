@@ -8,7 +8,7 @@ const tag = (nr: number, abschnitt: string): PlanTag => ({ nr, titel: "Tag " + n
 
 function daten(): Daten {
   const d = { ...leer(), profil: { ...neuesProfil("2026-10-01"), planart: "eigen" as const, folge: "fortlaufend" as const } }
-  d.eigenerPlan = { name: "Kraftbuch", tage: [...[1, 2, 3, 4].map((n) => tag(n, "Powerbuilding 2.0")), ...[5, 6, 7].map((n) => tag(n, "Powerbuilding 3.0"))] }
+  d.eigenerPlan = { name: "Kraftbuch", start: "2026-10-01", tage: [...[1, 2, 3, 4].map((n) => tag(n, "Powerbuilding 2.0")), ...[5, 6, 7].map((n) => tag(n, "Powerbuilding 3.0"))] }
   d.erledigt = [1, 2].map((n) => ({ datum: "2026-11-0" + n, art: "kraft", titel: "Tag " + n, minuten: 50, saetze: 3, xp: 10, plan_nr: n }) as Daten["erledigt"][number])
   return d
 }
