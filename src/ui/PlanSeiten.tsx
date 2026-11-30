@@ -2,11 +2,11 @@
 // zur Lebenswelt (eingebettet, gekoppelt oder lokal).
 
 import { useState } from "react"
-import { planAusText, planZuText, letzterPlanTag } from "../logik/eigenerPlan"
+import { TESTWOCHE, abschnittEntfernen, planAbschnitte, planAusText, planZuText, letzterPlanTag, testwocheAnhaengen } from "../logik/eigenerPlan"
 import { zuordnen } from "../logik/kraftbuch"
 import { heute } from "../logik/plan"
 import type { Daten } from "../logik/typen"
-import { Gruppe, Schalter, Seite, Segment, Zeile } from "./ios"
+import { Blatt, Gruppe, Schalter, Seite, Segment, Zeile } from "./ios"
 import { Feld } from "./teile"
 import { bruecke, koppeln, kopplung, kopplungSetzen, modus } from "./lebenswelt"
 
@@ -19,6 +19,20 @@ export function PlanSeite(props: { daten: Daten; aendern: (f: (d: Daten) => void
   const [name, setName] = useState(daten.eigenerPlan?.name || "Eigener Plan")
   const [text, setText] = useState(() => (daten.eigenerPlan ? planZuText(daten.eigenerPlan) : ""))
   const [meldung, setMeldung] = useState<string | null>(null)
+  // Abschnitt entfernen oder Testwoche anhängen: erst nach Bestätigung (folgenreiche Aktion)
+  const [frage, setFrage] = useState<{ art: "weg"; name: string; offen: number } | { art: "test" } | null>(null)
+  const abschnitte = planAbschnitte(daten)
+  const testOffen = abschnitte.some((a) => a.name === TESTWOCHE && a.offen > 0)
+  const abschnittAktion = (f: NonNullable<typeof frage>) => {
+    const wirken = (d: Daten) => (f.art === "weg" ? void abschnittEntfernen(d, f.name) : testwocheAnhaengen(d))
+    props.aendern(wirken)
+    // Der Text unten zeigt den geänderten Plan, sonst brächte „Plan speichern“ die alten Tage zurück
+    const kopie: Daten = { ...daten, eigenerPlan: daten.eigenerPlan ? { ...daten.eigenerPlan, tage: [...daten.eigenerPlan.tage] } : undefined }
+    wirken(kopie)
+    if (kopie.eigenerPlan) setText(planZuText(kopie.eigenerPlan))
+    setMeldung(f.art === "weg" ? "„" + (f.name || "Ohne Abschnitt") + "“: " + f.offen + " offene Tage entfernt." : "Testwoche angehängt: Kniebeuge, Bankdrücken und Kreuzheben.")
+    setFrage(null)
+  }
   const vorschau = text.trim() ? planAusText(text, name, zuordnen) : null
   const frei = vorschau ? Array.from(new Set(vorschau.tage.flatMap((t) => t.uebungen.filter((u) => !u.id).map((u) => u.name)))) : []
 
@@ -59,6 +73,38 @@ export function PlanSeite(props: { daten: Daten; aendern: (f: (d: Daten) => void
           />
         </div>
       </Gruppe>
+      {eigen && daten.eigenerPlan && !daten.eigenerPlan.wiederholen ? (
+        <Gruppe titel="Abschnitte" fuss="Zum Beispiel zwei Programme aus dem Kraftbuch hintereinander. Entfernen nimmt nur offene Tage heraus, Erledigtes bleibt. Die Testwoche hängt drei Tage an: Kniebeuge, Bankdrücken und Kreuzheben, je ein Satz mit 90 % so oft wie möglich.">
+          {abschnitte.map((a) => (
+            <Zeile
+              key={a.name || "ohne"}
+              titel={a.name || "Ohne Abschnitt"}
+              untertitel={a.tage + (a.tage === 1 ? " Tag" : " Tage") + (a.offen ? ", " + a.offen + " offen" : ", alle erledigt")}
+              rechts={
+                a.offen > 0 ? (
+                  <button type="button" className="knopf klein leise" onClick={() => setFrage({ art: "weg", name: a.name, offen: a.offen })}>
+                    Entfernen
+                  </button>
+                ) : undefined
+              }
+            />
+          ))}
+          {!testOffen ? <Zeile titel="Testwoche anhängen" untertitel="Kniebeuge, Bankdrücken, Kreuzheben, je ein Tag" onClick={() => setFrage({ art: "test" })} /> : null}
+        </Gruppe>
+      ) : null}
+      <Blatt offen={!!frage} onClose={() => setFrage(null)} titel={frage?.art === "weg" ? "„" + (frage.name || "Ohne Abschnitt") + "“ entfernen?" : "Testwoche anhängen?"}>
+        <p className="infokurz">
+          {frage?.art === "weg"
+            ? "Die " + frage.offen + " offenen Tage dieses Abschnitts fallen aus dem Plan. Erledigte Einheiten und dein Protokoll bleiben."
+            : "Ans Ende des Plans kommen drei Testtage: Kniebeuge, Bankdrücken und Kreuzheben, je nach dem Aufwärmen ein Satz mit 90 % deines Maximums so oft wie sauber möglich. Daraus schätzt TrainMe deine neuen Maxima."}
+        </p>
+        <button type="button" className="knopf voll" onClick={() => frage && abschnittAktion(frage)}>
+          {frage?.art === "weg" ? "Offene Tage entfernen" : "Testwoche anhängen"}
+        </button>
+        <button type="button" className="knopf voll leise" onClick={() => setFrage(null)}>
+          Abbrechen
+        </button>
+      </Blatt>
       <Gruppe titel="Eigener Plan" fuss="Je Zeile eine Übung, z. B. „Brücke 3 x 12“, „Wandsitzen 3 x 30 s“, „Kniebeuge 4 x 5 75 %“, „Curl 3 x 10-12, 2 im Tank“. „Tag 1: Name“ beginnt einen Tag, „A1:“ und „A2:“ bilden einen Supersatz.">
         <Zeile titel="Nach dem letzten Tag von vorn" untertitel="Für Pläne, die sich wiederholen, z. B. von der Physiotherapie" rechts={<Schalter an={!!daten.eigenerPlan?.wiederholen} onChange={(an) => props.aendern((d) => void (d.eigenerPlan && (d.eigenerPlan.wiederholen = an)))} />} />
       </Gruppe>

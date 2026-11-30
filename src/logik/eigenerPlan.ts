@@ -461,3 +461,55 @@ export const tagAngepasst = (d: Pick<Daten, "tagplan">, nr: number | undefined) 
   const t = nr === undefined ? undefined : d.tagplan?.[String(nr)]
   return !!t && (Object.keys(t.tausch || {}).length > 0 || Object.keys(t.saetze || {}).length > 0)
 }
+
+/**
+ * Abschnitte des eigenen Plans in ihrer Reihenfolge (z. B. „Powerbuilding 2.0“, „Powerbuilding 3.0“ aus dem Kraftbuch):
+ * wie viele Tage und wie viele davon noch offen sind.
+ */
+export function planAbschnitte(daten: Daten): { name: string; tage: number; offen: number }[] {
+  const plan = daten.eigenerPlan
+  if (!plan) return []
+  const ab = letzterPlanTag(daten)
+  const aus: { name: string; tage: number; offen: number }[] = []
+  for (const t of [...plan.tage].sort((a, b) => a.nr - b.nr)) {
+    const name = t.abschnitt || ""
+    let a = aus.find((x) => x.name === name)
+    if (!a) aus.push((a = { name, tage: 0, offen: 0 }))
+    a.tage++
+    if (plan.wiederholen || t.nr > ab) a.offen++
+  }
+  return aus
+}
+
+/** Offene Tage eines Abschnitts entfernen (Erledigtes bleibt). Ergebnis: so viele Tage fielen weg. */
+export function abschnittEntfernen(d: Daten, name: string): number {
+  const plan = d.eigenerPlan
+  if (!plan) return 0
+  const ab = letzterPlanTag(d)
+  const vorher = plan.tage.length
+  d.eigenerPlan = { ...plan, tage: plan.tage.filter((t) => !((t.abschnitt || "") === name && t.nr > ab)) }
+  return vorher - d.eigenerPlan.tage.length
+}
+
+export const TESTWOCHE = "Testwoche"
+
+/**
+ * Testwoche ans Ende des Plans (Wunsch von Alex, 30.11.2026, vor dem Jahresplan): Kniebeuge, Bankdrücken und Kreuzheben,
+ * je ein Satz mit 90 % vom Maximum so oft wie möglich (wie die Tests in Powerbuilding 3.0). Daraus schätzt TrainMe das
+ * neue Maximum; echte Einzelversuche braucht es dafür nicht. Je Tag ein Test, damit jeder frisch ist.
+ */
+export function testwocheAnhaengen(d: Daten): void {
+  const plan = d.eigenerPlan
+  if (!plan) return
+  const n = plan.tage.reduce((m, t) => Math.max(m, t.nr), 0)
+  const test = (nr: number, titel: string, id: string, name: string): PlanTag => ({
+    nr,
+    titel,
+    abschnitt: TESTWOCHE,
+    uebungen: [{ id, name, saetze: 1, wdh_von: 1, wdh_bis: 12, wdh_text: "AMRAP", prozent: [0.9, 0.9], rir: 1, aufwaermsaetze: "5", hinweis: "Nach gründlichem Aufwärmen ein Satz mit 90 % so oft wie sauber möglich, eine Wiederholung im Tank. Aus Gewicht und Wiederholungen schätzt TrainMe dein neues Maximum." }],
+  })
+  d.eigenerPlan = {
+    ...plan,
+    tage: [...plan.tage, test(n + 1, "TEST Kniebeuge", "kniebeuge_lh", "Kniebeuge"), test(n + 2, "TEST Bankdrücken", "bankdruecken_lh", "Bankdrücken"), test(n + 3, "TEST Kreuzheben", "kreuzheben_lh", "Kreuzheben")],
+  }
+}
