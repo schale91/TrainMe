@@ -1,5 +1,7 @@
 // Profil und Einstellungen im iOS-Stil: gruppierte Liste, jeder Punkt öffnet eine eigene Seite.
 
+import { LaufzielSeite } from "./Laufen"
+import { zeitText } from "../logik/laufen"
 import { useEffect, useRef, useState } from "react"
 import { UEBUNGEN } from "../daten/uebungen/index"
 import { SPORTARTEN, positionVon } from "../daten/vorlagen"
@@ -28,7 +30,7 @@ import { datumText } from "./texte"
 import { kopplung, modus } from "./lebenswelt"
 import { entwickler, entwicklerSetzen } from "./entwickler"
 
-export type Unterseite = null | "ziel" | "sport" | "orte" | "woche" | "koerper" | "ausnahmen" | "timer" | "sicherung" | "ueber" | "gesundheit" | "feedback" | "jahresplan" | "update" | "plan" | "lebenswelt"
+export type Unterseite = null | "ziel" | "sport" | "orte" | "woche" | "koerper" | "ausnahmen" | "timer" | "sicherung" | "ueber" | "gesundheit" | "feedback" | "jahresplan" | "update" | "plan" | "lebenswelt" | "laufen"
 
 export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT) => void; ersetzen: (d: Daten) => void; zuruecksetzen: () => void; aendern: (f: (d: Daten) => void) => void; einstufen: () => void; start?: Unterseite; update: UpdateInfo | null; updateGefunden: (u: UpdateInfo | null) => void }) {
   const profil = props.daten.profil!
@@ -82,6 +84,7 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
   if (seite === "gesundheit") return <GesundheitSeite daten={props.daten} aendern={props.aendern} zurueck={zurueck} />
   if (seite === "plan") return <PlanSeite daten={props.daten} aendern={props.aendern} zurueck={zurueck} />
   if (seite === "lebenswelt") return <LebensweltSeite zurueck={zurueck} />
+  if (seite === "laufen") return <LaufzielSeite daten={props.daten} aendern={props.aendern} zurueck={zurueck} />
 
   const zielText = ziele(profil).map((z) => ZIELE.find((x) => x.id === z)?.name).join(", ")
   const sportText = sporte(profil).map((s) => (s === "reha" && profil.reha?.bilder.length ? profil.reha.bilder.map((b) => bildInfo(b.id).name).join(", ") : SPORTARTEN.find((x) => x.id === s)?.name) + (s === "football" && positionen(profil).length ? " (" + positionen(profil).map((id) => positionVon(id)?.kurz).join(", ") + ")" : "")).join(", ")
@@ -97,6 +100,7 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
         <Zeile symbol={<SymKachel name="medaille" farbe="#e7792f" />} titel="Name und Erfahrung" wert={ERFAHRUNG.find((e) => e.id === profil.erfahrung)?.name} onClick={() => setSeite("ziel")} />
         <Zeile symbol={<SymKachel name="kalender" farbe="#d8506a" />} titel="Woche" wert={tage + " Trainingstage"} onClick={() => setSeite("woche")} />
         <Zeile symbol={<SymKachel name="haus" farbe="#4f68f0" />} titel="Orte und Geräte" wert={profil.orte.map((o) => o.name).join(", ")} onClick={() => setSeite("orte")} />
+        <Zeile symbol={<SymKachel name="puls" farbe="#e0455f" />} titel="Laufziel" wert={props.daten.lauf?.ziel ? String(props.daten.lauf.ziel.distanz_m / 1000).replace(".", ",") + " km in " + zeitText(props.daten.lauf.ziel.zeit_s) : "festlegen"} onClick={() => setSeite("laufen")} />
       </Gruppe>
       <Gruppe titel="Körper">
         <Zeile symbol={<SymKachel name="pflaster" farbe="#c9536a" />} titel="Beschwerden" wert={beschwerden || "keine"} onClick={() => setSeite("koerper")} />

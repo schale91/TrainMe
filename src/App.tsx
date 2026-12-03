@@ -9,7 +9,7 @@ import { golfSetzen } from "./ui/golf"
 import { blockWoche, istEntlastung } from "./logik/progression"
 import { laden, leer, speichern } from "./logik/speicher"
 import { ABZEICHEN, abschliessen, stufe, type Ergebnis } from "./logik/spiel"
-import type { Daten, Einheit, Profil, Protokoll, Tageswerte } from "./logik/typen"
+import type { Daten, Einheit, Erholung, Lauf, Profil, Protokoll, Tageswerte } from "./logik/typen"
 import Bibliothek from "./ui/Bibliothek"
 import Weg, { BlockFortschritt } from "./ui/Weg"
 import { aktuellerBlock, wegStand } from "./logik/weg"
@@ -21,6 +21,7 @@ import Heute from "./ui/Heute"
 import { Icon, useEbene } from "./ui/ios"
 import { Sym, SymKachel } from "./ui/symbole"
 import ProfilSeite, { type Unterseite } from "./ui/Profil"
+import Laufen from "./ui/Laufen"
 import { jahresplanVorschlag } from "./logik/jahresplan"
 import type { UpdateInfo } from "./logik/update"
 import { updateAusblenden, updateAusgeblendet, updateBekannt, updateSuchen } from "./ui/update"
@@ -66,6 +67,7 @@ export default function App() {
   const [offen, setOffen] = useState<Einheit | null>(null)
   const [belohnung, setBelohnung] = useState<Belohnung | null>(null)
   const [einstufen, setEinstufen] = useState(false)
+  const [laufen, setLaufen] = useState(false)
   const [profilStart, setProfilStart] = useState<Unterseite>(null)
   const [update, setUpdate] = useState<UpdateInfo | null>(() => (art === "eingebettet" ? null : updateBekannt()))
   // Lebenswelt: erster Abgleich gelaufen, Verbindung, Hinweis nach der Übernahme aus dem Kraftbuch
@@ -156,23 +158,30 @@ export default function App() {
     const takt = setInterval(() => document.visibilityState === "visible" && void abgleich(), 60000)
     const sichtbar = () => document.visibilityState === "visible" && void abgleich()
     document.addEventListener("visibilitychange", sichtbar)
-    // Garmin-Werte und Körpergewicht aus der Lebenswelt
-    void anfrage("GET", "/api/lebenswelt/trainme/gesundheit").then((r) => {
-      const g = r.status === 200 ? (r.daten as { stand?: string; tage?: Record<string, Tageswerte>; gewicht?: { kg: number; datum?: string } | null }) : null
-      if (!g) return
-      aendern((d) => {
-        d.gesundheit = { verbunden: d.gesundheit?.verbunden ?? false, tage: d.gesundheit?.tage || {}, garmin: { stand: g.stand || "", tage: g.tage || {} } }
-        if (g.gewicht?.kg && d.profil && d.profil.koerpergewicht_kg !== g.gewicht.kg) d.profil.koerpergewicht_kg = g.gewicht.kg
-        // Verlauf für den Trend (dieselbe alte Messung wird nicht jeden Tag neu eingetragen)
-        if (g.gewicht?.kg) d.koerper = ausLebenswelt(d.koerper, heute(), g.gewicht.kg, typeof g.gewicht.datum === "string" ? g.gewicht.datum.slice(0, 10) : undefined)
-      })
-    })
+    gesundheitHolen()
     return () => {
       clearInterval(takt)
       document.removeEventListener("visibilitychange", sichtbar)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // Garmin-Werte, Läufe, Erholung und Körpergewicht aus der Lebenswelt (beim Start und beim Öffnen von „Jetzt laufen“)
+  function gesundheitHolen() {
+    if (!lw) return
+    void anfrage("GET", "/api/lebenswelt/trainme/gesundheit").then((r) => {
+      const g = r.status === 200 ? (r.daten as { stand?: string; tage?: Record<string, Tageswerte>; laeufe?: Lauf[]; erholung?: Erholung; gewicht?: { kg: number; datum?: string } | null }) : null
+      if (!g) return
+      aendern((d) => {
+        d.gesundheit = { verbunden: d.gesundheit?.verbunden ?? false, tage: d.gesundheit?.tage || {}, garmin: { stand: g.stand || "", tage: g.tage || {} } }
+        // Läufe und Erholung der Uhr für „Jetzt laufen“
+        if (Array.isArray(g.laeufe)) d.gesundheit.garmin!.laeufe = g.laeufe
+        if (g.erholung && typeof g.erholung === "object") d.gesundheit.garmin!.erholung = g.erholung
+        if (g.gewicht?.kg && d.profil && d.profil.koerpergewicht_kg !== g.gewicht.kg) d.profil.koerpergewicht_kg = g.gewicht.kg
+        // Verlauf für den Trend (dieselbe alte Messung wird nicht jeden Tag neu eingetragen)
+        if (g.gewicht?.kg) d.koerper = ausLebenswelt(d.koerper, heute(), g.gewicht.kg, typeof g.gewicht.datum === "string" ? g.gewicht.datum.slice(0, 10) : undefined)
+      })
+    })
+  }
   useEffect(() => {
     if (!lw || !bereit) return
     const t = setTimeout(() => void abgleich(), 2500)
@@ -390,8 +399,17 @@ export default function App() {
             else delete b[id]
             d.bandfarben = b
           })} satzform={(id, f) => aendern((d) => void (d.satzform = { ...(d.satzform || {}), [id]: f }))} />
+        ) : laufen ? (
+          <Laufen daten={daten} aendern={aendern} zurueck={() => setLaufen(false)} zumZiel={() => {
+            setLaufen(false)
+            zeigeProfil("laufen")
+          }} />
         ) : tab === "heute" ? (
-          <Heute daten={daten} aendern={aendern} oeffnen={oeffnen} einstufen={() => setEinstufen(true)} zumWeg={() => setTab("weg")} lebenswelt={lw} />
+          <Heute daten={daten} aendern={aendern} oeffnen={oeffnen} einstufen={() => setEinstufen(true)} zumWeg={() => setTab("weg")} lebenswelt={lw} laufen={() => {
+            gesundheitHolen()
+            setLaufen(true)
+            window.scrollTo(0, 0)
+          }} />
         ) : tab === "weg" ? (
           <Weg daten={daten} einstufen={() => setEinstufen(true)} zumJahresplan={() => zeigeProfil("jahresplan")} oeffnen={oeffnen} />
         ) : tab === "uebungen" ? (
@@ -420,8 +438,9 @@ export default function App() {
       {!offen && !einstufen ? (
         <nav className="tableiste">
           {TABS.map((t) => (
-            <button key={t.id} type="button" className={tab === t.id ? "an" : ""} onClick={() => {
+            <button key={t.id} type="button" className={tab === t.id && !laufen ? "an" : ""} onClick={() => {
               setProfilStart(null)
+              setLaufen(false)
               setTab(t.id)
             }}>
               <Icon name={t.icon} groesse={25} />
