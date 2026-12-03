@@ -29,6 +29,17 @@ import { Blatt, Fortschrittsbalken, Gruppe, Icon, Seite, Zeile } from "./ios"
 import { Chips, WertWahl } from "./teile"
 import { ROLLE, TERMINE, WT, WT_LANG, datumText } from "./texte"
 import { planWochen, tagMerkmal, wochenText } from "../logik/planphasen"
+import { laufstand } from "../logik/laufen"
+
+/** Kurzfassung der Laufempfehlung für die Karte auf „Heute“ */
+function laufKurz(daten: Daten, tag: string): string {
+  try {
+    const e = laufstand(daten, tag).empfehlung
+    return e.art === "pause" ? "Heute empfohlen: Pause" : "Heute passt: " + e.titel + (e.minuten ? ", etwa " + e.minuten + " min" : "")
+  } catch {
+    return "Was heute zu deinem Ziel passt"
+  }
+}
 import { tagAngepasst } from "../logik/eigenerPlan"
 
 export function istErledigt(daten: Daten, e: Einheit): boolean {
@@ -38,7 +49,7 @@ export function istErledigt(daten: Daten, e: Einheit): boolean {
 
 const ART_SYMBOL: Record<string, string> = { kraft: "hantel", mobilitaet: "dehnen", ausdauer: "puls", regeneration: "blatt" }
 
-export default function Heute(props: { daten: Daten; oeffnen: (e: Einheit) => void; einstufen: () => void; zumWeg: () => void; aendern?: (f: (d: Daten) => void) => void; lebenswelt?: boolean }) {
+export default function Heute(props: { daten: Daten; oeffnen: (e: Einheit) => void; einstufen: () => void; zumWeg: () => void; aendern?: (f: (d: Daten) => void) => void; lebenswelt?: boolean; laufen?: () => void }) {
   const { daten } = props
   const profil = daten.profil!
   const tag = heute()
@@ -391,6 +402,16 @@ export default function Heute(props: { daten: Daten; oeffnen: (e: Einheit) => vo
           seitVorschlag={checkVorschlag?.seit}
           fitVorschlag={checkVorschlag?.fit}
         />
+      ) : null}
+      {props.laufen ? (
+        <button type="button" className="mobilkarte" onClick={props.laufen}>
+          <Sym name="puls" groesse={22} />
+          <span>
+            <b>Jetzt laufen</b>
+            <small>{laufKurz(daten, tag)}</small>
+          </span>
+          <Icon name="weiter" groesse={16} />
+        </button>
       ) : null}
       <MobilBlatt offen={mobil} schliessen={() => setMobil(false)} daten={daten} datum={tag} ortVorschlag={termin.ort || 0} starten={(e) => { setMobil(false); props.oeffnen(e) }} />
 

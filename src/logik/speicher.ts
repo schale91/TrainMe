@@ -2,7 +2,7 @@
 
 import { PHASEN, neuPlanen, saisonFuer } from "./jahresplan"
 import { LEER } from "./gewichte"
-import { GERAETE_IDS, type Daten, type Geraet, type Ort, type Profil, type Spielstand, type Wochentag } from "./typen"
+import { GERAETE_IDS, type Daten, type Geraet, type Lauf, type Laufziel, type Ort, type Profil, type Spielstand, type Wochentag } from "./typen"
 
 const SCHLUESSEL = "trainme.daten"
 
@@ -42,7 +42,12 @@ export function pruefen(x: unknown): Daten {
   if (o.einstufung && typeof o.einstufung === "object") d.einstufung = { ...o.einstufung }
   if (o.gesundheit && typeof o.gesundheit === "object") {
     d.gesundheit = { verbunden: !!o.gesundheit.verbunden, tage: { ...(o.gesundheit.tage || {}) } }
-    if (o.gesundheit.garmin && typeof o.gesundheit.garmin === "object") d.gesundheit.garmin = { stand: String(o.gesundheit.garmin.stand || ""), tage: { ...(o.gesundheit.garmin.tage || {}) } }
+    if (o.gesundheit.garmin && typeof o.gesundheit.garmin === "object") {
+      const g = o.gesundheit.garmin
+      d.gesundheit.garmin = { stand: String(g.stand || ""), tage: { ...(g.tage || {}) } }
+      if (Array.isArray(g.laeufe)) d.gesundheit.garmin.laeufe = g.laeufe.filter(laufGueltig)
+      if (g.erholung && typeof g.erholung === "object") d.gesundheit.garmin.erholung = { ...g.erholung }
+    }
   }
   d.messungen = Array.isArray(o.messungen) ? o.messungen.filter((m) => m && typeof m.test === "string" && typeof m.wert === "number") : []
   if (o.eigenerPlan && typeof o.eigenerPlan === "object" && Array.isArray(o.eigenerPlan.tage)) d.eigenerPlan = { ...o.eigenerPlan, tage: o.eigenerPlan.tage.filter((t) => t && typeof t.nr === "number" && Array.isArray(t.uebungen)) }
@@ -52,6 +57,14 @@ export function pruefen(x: unknown): Daten {
   if (o.uebernahmen && typeof o.uebernahmen === "object") d.uebernahmen = { ...o.uebernahmen }
   if (o.satzform && typeof o.satzform === "object") d.satzform = { ...o.satzform }
   if (Array.isArray(o.koerper)) d.koerper = o.koerper.filter((m) => m && typeof m.datum === "string" && typeof m.kg === "number" && m.kg > 0)
+  if (o.lauf && typeof o.lauf === "object") {
+    const l = o.lauf
+    d.lauf = {}
+    if (zielGueltig(l.ziel)) d.lauf.ziel = { ...l.ziel! }
+    if (zielGueltig(l.pruefung)) d.lauf.pruefung = { ...l.pruefung! }
+    if (l.start && typeof l.start.datum === "string" && Number(l.start.zeit_s) > 0) d.lauf.start = { datum: l.start.datum, zeit_s: Number(l.start.zeit_s) }
+    if (Array.isArray(l.eigene)) d.lauf.eigene = l.eigene.filter(laufGueltig)
+  }
   // Alles Übrige bleibt erhalten: Felder, die diese Version noch nicht kennt (aus einer neueren Version auf einem
   // anderen Gerät oder vom Server), dürfen beim Laden und Zurückschreiben nicht verloren gehen.
   const ziel = d as unknown as Record<string, unknown>
@@ -60,7 +73,17 @@ export function pruefen(x: unknown): Daten {
 }
 
 /** Felder, die pruefen() selbst prüft und übernimmt; alle anderen werden unverändert durchgereicht */
-const GEPRUEFT = new Set(["version", "profil", "protokoll", "erledigt", "spiel", "maxwerte", "einstufung", "gesundheit", "messungen", "eigenerPlan", "bandfarben", "ersatz", "archiv", "uebernahmen", "satzform", "koerper"])
+const GEPRUEFT = new Set(["version", "profil", "protokoll", "erledigt", "spiel", "maxwerte", "einstufung", "gesundheit", "messungen", "eigenerPlan", "bandfarben", "ersatz", "archiv", "uebernahmen", "satzform", "koerper", "lauf"])
+
+function laufGueltig(l: unknown): l is Lauf {
+  const x = l as Lauf
+  return !!x && typeof x.datum === "string" && Number(x.distanz_m) > 0 && Number(x.dauer_s) > 0
+}
+
+function zielGueltig(z: unknown): z is Laufziel {
+  const x = z as Laufziel
+  return !!x && typeof x.datum === "string" && Number(x.distanz_m) > 0 && Number(x.zeit_s) > 0
+}
 
 function vervollstaendigen(p: Profil): Profil {
   const basis = neuesProfil()

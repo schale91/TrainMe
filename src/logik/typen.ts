@@ -601,7 +601,7 @@ export interface Daten {
   spiel: Spielstand
   messungen: Messung[]
   /** Werte aus Health Connect, je Tag; garmin: Werte der Uhr aus der Lebenswelt (stand: letzte Synchronisierung) */
-  gesundheit?: { verbunden: boolean; tage: Record<string, Tageswerte>; garmin?: { stand: string; tage: Record<string, Tageswerte> } }
+  gesundheit?: { verbunden: boolean; tage: Record<string, Tageswerte>; garmin?: { stand: string; tage: Record<string, Tageswerte>; laeufe?: Lauf[]; erholung?: Erholung } }
   /** Geschätztes oder gemessenes Maximum (1 Wiederholung) je Übung aus der Einstufung */
   maxwerte?: Record<string, { kg: number; datum: string }>
   /** Wann die Einstufung erledigt wurde */
@@ -639,6 +639,60 @@ export interface Daten {
   satzform?: Record<string, Satzform>
   /** Körpergewicht je Tag (eingetragen oder aus der Lebenswelt) */
   koerper?: Messpunkt[]
+  /** Laufen: Ziel, Prüfung und selbst eingetragene Läufe (Garmin-Läufe kommen über gesundheit.garmin) */
+  lauf?: Laufeinstellung
+}
+
+export type LaufArt = "pause" | "regeneration" | "locker" | "lang" | "tempo" | "intervall" | "steigerung" | "pruefung"
+
+export interface Lauf {
+  datum: string
+  /** Startzeit (ISO), bei Garmin-Läufen */
+  start?: string
+  distanz_m: number
+  dauer_s: number
+  /** Durchschnittspuls */
+  puls?: number
+  puls_max?: number
+  /** Aerober Trainingseffekt der Uhr (0 bis 5) */
+  aerob?: number
+  /** Einordnung der Uhr, z. B. LACTATE_THRESHOLD, VO2MAX, RECOVERY */
+  effekt?: string
+  /** Schritte pro Minute */
+  schrittfrequenz?: number
+  /** Bodenkontaktzeit in Millisekunden */
+  kontaktzeit_ms?: number
+  /** Selbst gewählte Art beim Eintragen */
+  art?: LaufArt
+  quelle?: "garmin" | "eigen"
+}
+
+export interface Laufziel {
+  distanz_m: number
+  zeit_s: number
+  datum: string
+}
+
+export interface Laufeinstellung {
+  /** Langfristiges Ziel, z. B. 5 km in 22:00 bis 01.11.2027 */
+  ziel?: Laufziel
+  /** Ausgangswert für den Weg zum Ziel (Tag und Zeit über die Zieldistanz) */
+  start?: { datum: string; zeit_s: number }
+  /** Nächste Prüfung oder Wettkampf, davor wird der Plan ruhiger */
+  pruefung?: Laufziel & { name?: string }
+  /** Selbst eingetragene Läufe (ohne Uhr) */
+  eigene?: Lauf[]
+}
+
+/** Erholungswerte der Uhr (über die Lebenswelt) */
+export interface Erholung {
+  /** verbleibende Erholungszeit in Stunden */
+  stunden?: number
+  /** Trainingsbereitschaft 0 bis 100 */
+  bereitschaft?: number
+  /** Herzfrequenz an der Laktatschwelle */
+  laktat_puls?: number
+  hrv_status?: string
 }
 
 export type Satzform = "topsatz" | "gleich" | "drop"
