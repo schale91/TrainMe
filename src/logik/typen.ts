@@ -398,6 +398,8 @@ export interface PlanTag {
   /** Woche im Plan und Abschnitt (z. B. Phase 2), nur zur Anzeige */
   woche?: number
   abschnitt?: string
+  /** Hinweis zum ganzen Tag, z. B. der Lauf dieser Woche */
+  hinweis?: string
   uebungen: PlanUebung[]
 }
 

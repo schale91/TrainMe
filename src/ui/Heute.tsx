@@ -15,6 +15,7 @@ import { alleTage, formSchwach, tageswerte } from "../logik/gesundheit"
 import { aktiveKrankheit, auffaelligeTage, krankheitAn, pauseOhneKrankheit, wocheMitKrankheit } from "../logik/krankheit"
 import { KrankCheck, KrankKarte, KrankNachfrage, KrankVorschlag } from "./Krank"
 import { letzterPlanTag, naechsterPlanTag, planZuEnde, ueberspringen } from "../logik/eigenerPlan"
+import { quartalsMaximum } from "../logik/ganzjahresplan"
 import { jahresplanVorschlag } from "../logik/jahresplan"
 import { offeneReaktion, rehaAktiv, rehaSperre } from "../logik/reha"
 import { wissenFuer } from "../daten/reha"
@@ -343,7 +344,13 @@ export default function Heute(props: { daten: Daten; oeffnen: (e: Einheit) => vo
             <span className="losknopf">Zum Training</span>
           </button>
           {fokus.plan_nr !== undefined && planTag && fokus.plan_nr === planTag.nr ? (
-            <button type="button" className="textknopf" onClick={() => props.aendern?.((d) => ueberspringen(d, planTag, tag))}>
+            <button type="button" className="textknopf" onClick={() =>
+                props.aendern?.((d) => {
+                  ueberspringen(d, planTag, tag)
+                  // Jahresplan: Auch eine ausgelassene leichtere Woche am Quartalsende berechnet das Maximum neu
+                  quartalsMaximum(d, planTag.nr, tag)
+                })
+              }>
               Diesen Plantag auslassen
             </button>
           ) : null}

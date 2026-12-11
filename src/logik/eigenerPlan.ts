@@ -174,7 +174,10 @@ export function planVorgabe(daten: Daten, pu: PlanUebung, u: Uebung, lasten: num
     // aus den eigenen Sätzen), und erst ohne eigenes das der Grundübung
     const eigenes = EIGENES_MAXIMUM.has(idVon(pu)) ? maximum(daten, idVon(pu), datum) : null
     const basis = eigenes ? idVon(pu) : pu.basis || idVon(pu)
-    const max = eigenes || maximum(daten, basis, datum)
+    // Jahresplan: Das Maximum gilt das ganze Quartal, neu berechnet wird nur am Quartalsende (ganzjahresplan.ts)
+    const mw = daten.eigenerPlan?.quelle === "jahresplan" ? daten.maxwerte?.[basis] : undefined
+    const fest = mw && mw.kg > 0 ? { kg: mw.kg, datum: mw.datum, quelle: "max" as const } : null
+    const max = eigenes || fest || maximum(daten, basis, datum)
     const [lo, hi] = pu.prozent
     const anteil = (lo + hi) / 2
     const pzt = (x: number) => String(Math.round(x * 1000) / 10).replace(".", ",")
@@ -220,6 +223,8 @@ export function planVorgabe(daten: Daten, pu: PlanUebung, u: Uebung, lasten: num
 /** Einheit für einen Plantag an einem Datum. lastenFuer: verfügbare Gewichte einer Übung am Ort. */
 export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum: string, ortIndex: number, lastenFuer: (u: Uebung) => number[]): Einheit {
   const eigens = daten.tagplan?.[String(tag.nr)]
+  // Viele Hinweise zu einzelnen Übungen (z. B. Jahresplan): Sie stehen dann bei der Übung statt gesammelt über der Einheit
+  const amPlatz = tag.uebungen.filter((pu) => pu.hinweis).length > 3
   const plaetze: Platz[] = tag.uebungen.map((pu0, i) => {
     let pu = mitErsatz(daten, pu0)
     // Nur für diesen Tag getauscht (Tag vorab angesehen und angepasst): geht vor dem dauerhaften Ersatz
@@ -239,13 +244,15 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
     const u = planUebung(idVon(pu)) as Uebung
     const rolle = rolleVon(pu, i)
     const vorgabe = planVorgabe(daten, pu, u, u.id.startsWith(FREI) ? [] : lastenFuer(u), datum, rolle)
+    if (amPlatz && pu0.hinweis) vorgabe.begruendung = (vorgabe.begruendung + " " + pu0.hinweis).trim()
     const p: Platz = { rolle, muster: u.muster, uebung: u, vorgabe, warum: [], plantext: planText(pu) }
     if (pu.gruppe) p.gruppe = pu.gruppe
     return p
   })
   const hinweise: string[] = []
   if (tag.abschnitt || tag.woche) hinweise.push([daten.eigenerPlan?.name, tag.abschnitt, tag.woche ? "Woche " + tag.woche : ""].filter(Boolean).join(" · "))
-  for (const pu of tag.uebungen) if (pu.hinweis) hinweise.push(pu.name + ": " + pu.hinweis)
+  if (tag.hinweis) hinweise.push(tag.hinweis)
+  if (!amPlatz) for (const pu of tag.uebungen) if (pu.hinweis) hinweise.push(pu.name + ": " + pu.hinweis)
   const mehr = Array.from(new Set(plaetze.filter((p, i) => (daten.satzplus?.[p.uebung.id]?.n ?? 0) > 0 && !tag.uebungen[i].prozent && !tag.uebungen[i].zeit).map((p) => p.uebung.name + " (+" + daten.satzplus![p.uebung.id].n + ")")))
   if (mehr.length) hinweise.push("Mehr Sätze als im Plan bei " + mehr.join(", ") + " (aus deinem Wochenrückblick übernommen).")
   const weniger = Array.from(new Set(plaetze.filter((p, i) => (daten.satzplus?.[p.uebung.id]?.n ?? 0) < 0 && !tag.uebungen[i].prozent && !tag.uebungen[i].zeit).map((p) => p.uebung.name + " (" + daten.satzplus![p.uebung.id].n + ")")))

@@ -14,3 +14,12 @@ Wunsch des Inhabers (23.11.2026): Jemand, der die App nicht kennt, soll jede Ein
 - Folgenreiche Aktionen (z. B. neuer Block, Alles löschen) nur hinter einer Bestätigung.
 - Neue Einstellungen in diese Ordnung einsortieren, keine neue Ebene aufmachen. Texte, die auf eine Einstellung
   verweisen („unter Profil, …“), beim Umbenennen mit anpassen.
+
+## Trainingsplan: erst prüfen, dann bauen
+Wunsch des Inhabers (11.12.2026): Nichts am Trainingsplan einfach umsetzen, weder eigene Ideen noch seine Wünsche.
+- Vor jeder Änderung an Planinhalten (Übungen, Sätze, Wiederholungen, Prozente, Steigerung, leichtere Wochen, Tests,
+  Maximum, Läufe, Sprünge) prüfen, ob sie wissenschaftlich Sinn ergibt: nur seriöse Quellen (Studien, Reviews,
+  Leitlinien), mit Angabe, wie stark der Beleg ist.
+- Das Ergebnis zuerst im Chat nennen, auch wenn es einem Wunsch widerspricht oder ein früherer eigener Schritt falsch
+  war. Dann erst bauen.
+- Was nur Erfahrungswissen oder eigene Ableitung ist, so benennen, im Chat und in `docs/KONZEPT.md`.
