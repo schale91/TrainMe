@@ -32,20 +32,39 @@ jobs:
       - name: Modell der Dehnfigur
         env:
           MODELL_TOKEN: ${{ secrets.MODELL_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Lizenziertes Modell aus dem privaten Repo TrainMe-Modell; ohne Zugang zeigt die App die einfache Figur
-          if [ -n "$MODELL_TOKEN" ]; then
-            # Ein falsch eingerichteter Token soll den Build nicht stoppen, nur das Modell fehlt dann
-            if git clone --quiet --depth 1 "https://x-access-token:${MODELL_TOKEN}@github.com/${{ github.repository_owner }}/TrainMe-Modell.git" "$RUNNER_TEMP/modell"; then
-              mkdir -p public/modell
-              cp "$RUNNER_TEMP/modell/figur.bin" public/modell/figur.bin
-              rm -rf "$RUNNER_TEMP/modell"
-              echo "Modell übernommen: $(stat -c %s public/modell/figur.bin) Bytes"
-            else
-              echo "::warning::MODELL_TOKEN hat keinen Lesezugriff auf TrainMe-Modell (Contents: Read-only): die Dehnfigur nutzt die einfache gezeichnete Figur."
-            fi
+          # Lizenziertes Modell aus dem privaten Repo TrainMe-Modell. Fehlt der Zugang (Token fehlt oder ist abgelaufen),
+          # kommt das Modell aus der letzten veröffentlichten APK, die es enthält (11.12.2026): Sonst verschwindet die
+          # Figur mit jedem Update. Ein neueres Modell kommt erst mit gültigem Token an. Im Repo selbst liegt es nie.
+          aus_repo() {
+            [ -n "$MODELL_TOKEN" ] || return 1
+            git clone --quiet --depth 1 "https://x-access-token:${MODELL_TOKEN}@github.com/${{ github.repository_owner }}/TrainMe-Modell.git" "$RUNNER_TEMP/modell" || return 1
+            mkdir -p public/modell
+            cp "$RUNNER_TEMP/modell/figur.bin" public/modell/figur.bin
+            rm -rf "$RUNNER_TEMP/modell"
+          }
+          aus_release() {
+            for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --limit 15 --json tagName --jq '.[].tagName'); do
+              rm -f "$RUNNER_TEMP/alt.apk" "$RUNNER_TEMP/figur.bin"
+              gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern TrainMe.apk --output "$RUNNER_TEMP/alt.apk" 2>/dev/null || continue
+              if unzip -p "$RUNNER_TEMP/alt.apk" assets/public/modell/figur.bin > "$RUNNER_TEMP/figur.bin" 2>/dev/null && [ -s "$RUNNER_TEMP/figur.bin" ]; then
+                mkdir -p public/modell
+                mv "$RUNNER_TEMP/figur.bin" public/modell/figur.bin
+                rm -f "$RUNNER_TEMP/alt.apk"
+                QUELLE="$tag"
+                return 0
+              fi
+            done
+            rm -f "$RUNNER_TEMP/alt.apk" "$RUNNER_TEMP/figur.bin"
+            return 1
+          }
+          if aus_repo; then
+            echo "Modell übernommen: $(stat -c %s public/modell/figur.bin) Bytes"
+          elif aus_release; then
+            echo "::warning::Kein Zugang zu TrainMe-Modell (Secret MODELL_TOKEN fehlt oder ist abgelaufen): Modell aus Release $QUELLE übernommen ($(stat -c %s public/modell/figur.bin) Bytes)."
           else
-            echo "::warning::Secret MODELL_TOKEN fehlt: die Dehnfigur nutzt die einfache gezeichnete Figur."
+            echo "::warning::Kein Zugang zu TrainMe-Modell (Secret MODELL_TOKEN) und kein Modell in den letzten Releases: die Dehnfigur nutzt die einfache gezeichnete Figur."
           fi
 
       - name: Tests und Typen
