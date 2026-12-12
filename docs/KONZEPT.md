@@ -73,6 +73,35 @@ die zwei davor Kraft, alles Frühere Grundlage, der Block nach der Saison Überg
 Saison wiederholt sich eine Reihe je Ziel. Jede Phase lässt sich einzeln ändern. „Neuer Block ab dieser Woche“ startet
 die laufende Phase neu und schiebt den Rest nach hinten.
 
+### Ganzjahresplan (52 Wochen als eigener Plan)
+
+Unter Profil, Trainingsplan, Abschnitte: „Ganzjahresplan starten“ (nur mit eigenem Plan, nicht in der Reha, mit
+Bestätigung). Alle offenen Tage des bisherigen Plans fallen weg, dafür kommen 52 Wochen mit je fünf Einheiten (A bis E).
+Vier Phasen zu je 13 Wochen und zwei Teilen: Grundlage, Kraft und Schnellkraft, Ausdauer und Oberkörper (Kraft halten),
+Schwere Kraft und Sprungleistung. Klimmzüge sind der Schwerpunkt (vier Reize je Woche, alle vier Wochen die
+Maximalzahl), dazu Sprünge, Calisthenics-Skills im Aufwärmen und zwei Läufe als Hinweis am Tag.
+
+Jede Entscheidung ist gegen Studien geprüft; wo die Belege dünn sind, steht es dabei:
+
+| Entscheidung | Beleg | Stärke |
+|---|---|---|
+| Maximum berechnen statt testen, nur aus schweren Sätzen (bis 6 Wdh, höchstens 3 im Tank) | Formeln treffen bei schweren Sätzen nahe am Limit am besten (Reynolds 2006); die geschätzte Reserve liegt im Schnitt etwa eine Wiederholung daneben, bei schweren Sätzen weniger (Halperin 2022) | mittel |
+| Mittel der besten drei Einheiten aus sechs Wochen statt Bestwert | Der höchste von mehreren ungenauen Schätzwerten liegt systematisch zu hoch (Statistik, keine Studie); ein schwacher Tag fällt trotzdem heraus | Ableitung |
+| Maximum im Quartal fest, neu am Quartalsende | Feste Prozente und Steuern nach Reserve bringen ähnlich viel Kraft (Hickmott 2022); zur Häufigkeit selbst gibt es keine Studie. Ventil: Tagesregel (2,5 % mehr oder weniger) und „Als Maximum übernehmen“ nach der Einheit | dünn |
+| Steigern über Wiederholungen und Sätze, nicht nur Gewicht | Wiederholungen statt Gewicht zu steigern wirkt über 8 Wochen ähnlich (Plotkin 2022, Beine, 8 bis 12 Wdh); mehr Sätze, mehr Zuwachs (Pelland 2025) | mittel, für 3 bis 6 Wdh übertragen |
+| Kein langsames Ablassen als Steigerungsstufe | Kein Vorteil langsamer Wiederholungen belegt, die Last müsste sinken (Wilk 2021, Schoenfeld 2015) | mittel |
+| Sätze nach dem schweren Satz in Phase 1 bei 2 bis 4 im Tank | Muskelzuwachs steigt mit der Nähe zum Limit, Kraft kaum (Robinson 2024) | mittel |
+| Keine Testwochen, keine Peak-Wochen | Peaking ist für Wettkämpfe gedacht, und selbst dort sind die Belege dünn (Travis 2020) | mittel |
+| Leichtere Woche am Ende jedes Teils: gleiches Gewicht, etwa halbe Satzzahl; darf ausgelassen werden | Nur Expertenkonsens (Bell 2023); eine ganze Woche Pause brachte nichts und kostete etwas Beinkraft (Coleman 2024); Last halten, Umfang senken (Spiering 2021) | dünn |
+| Phase 3: Kraft mit wenigen schweren Sätzen halten | Kraft bleibt mit deutlich weniger Umfang erhalten, solange die Last hoch bleibt (Spiering 2021) | mittel |
+| Klimmzüge viermal je Woche | Häufiger bringt nur mehr, weil mehr Umfang hineinpasst (Grgic 2018); kontrollierte Vergleiche von Klimmzug-Programmen fehlen | dünn |
+
+Die Hinweise an den Hauptübungen nennen, was sich gegenüber der Vorwoche ändert (mehr Gewicht, eine Wiederholung mehr,
+ein Satz mehr); sie werden aus dem Vergleich der beiden Wochen abgelesen. Das Maximum einer Hauptübung berechnet
+TrainMe beim Start und nach dem jeweiligen Tag der Wochen 13, 26, 39 und 52 (auch wenn der Tag ausgelassen wird).
+Dauerhaft getauschte Hauptübungen (zum Beispiel Kurzhanteln statt Langhantel) rechnen nicht in Prozent, sondern mit der
+Steigerung aus dem letzten Mal.
+
 ### Warum diese Übung?
 
 Jeder Platz speichert die Gründe der Auswahl: Platz in der Vorlage, Ersatzmuster, Schwachstelle aus den Tests,
@@ -252,6 +281,16 @@ Nach jedem abgehakten Satz läuft die Pause. In der Android-App übernimmt ein V
 - de Salles BF et al. (2009): Rest interval between sets in strength training. *Sports Medicine* 39(9), 765–777.
 - Fradkin AJ, Zazryn TR, Smoliga JM (2010): Effects of warming-up on physical performance: a systematic review with meta-analysis. *Journal of Strength and Conditioning Research* 24(1), 140–148.
 - Haff GG, Triplett NT (Hrsg.) (2016): Essentials of Strength Training and Conditioning, 4. Auflage. Human Kinetics (NSCA).
+- Halperin I et al. (2022): Accuracy in Predicting Repetitions to Task Failure in Resistance Exercise: A Scoping Review and Exploratory Meta-analysis. *Sports Medicine* 52(2), 377–390.
+- Plotkin D et al. (2022): Progressive overload without progressing load? The effects of load or repetition progression on muscular adaptations. *PeerJ* 10, e14142.
+- Wilk M, Zajac A, Tufano JJ (2021): The Influence of Movement Tempo During Resistance Training on Muscular Strength and Hypertrophy Responses: A Review. *Sports Medicine* 51(8), 1629–1650.
+- Schoenfeld BJ, Ogborn DI, Krieger JW (2015): Effect of repetition duration during resistance training on muscle hypertrophy: a systematic review and meta-analysis. *Sports Medicine* 45(4), 577–585.
+- Hickmott LM et al. (2022): The Effect of Load and Volume Autoregulation on Muscular Strength and Hypertrophy: A Systematic Review and Meta-Analysis. *Sports Medicine – Open* 8, 9.
+- Travis SK et al. (2020): Tapering and Peaking Maximal Strength for Powerlifting Performance: A Review. *Sports* 8(9), 125.
+- Coleman M et al. (2024): Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations. *PeerJ* 12, e16777.
+- Spiering BA et al. (2021): Maintaining Physical Performance: The Minimal Dose of Exercise Needed to Preserve Endurance and Strength Over Time. *Journal of Strength and Conditioning Research* 35(5), 1449–1458.
+- Grgic J et al. (2018): Effect of Resistance Training Frequency on Gains in Muscular Strength: A Systematic Review and Meta-Analysis. *Sports Medicine* 48(5), 1207–1220.
+- Pelland JC et al. (2025): The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains. *Sports Medicine*.
 - Reynolds JM, Gordon TJ, Robergs RA (2006): Prediction of one repetition maximum strength from multiple repetition maximum testing and anthropometry. *Journal of Strength and Conditioning Research* 20(3), 584–592.
 - Helms ER, Aragon AA, Fitschen PJ (2014): Evidence-based recommendations for natural bodybuilding contest preparation: nutrition and supplementation. *Journal of the International Society of Sports Nutrition* 11, 20.
 - Iraki J, Fitschen P, Espinar S, Helms E (2019): Nutrition Recommendations for Bodybuilders in the Off-Season: A Narrative Review. *Sports* 7(7), 154.

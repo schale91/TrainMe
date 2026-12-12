@@ -4,6 +4,7 @@ import { Toaster } from "sonner"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { texteLaden, uebung } from "./daten/uebungen/index"
 import { tagAnpassen, tagZuruecksetzen } from "./logik/eigenerPlan"
+import { quartalsMaximum } from "./logik/ganzjahresplan"
 import { prozentMethode } from "./daten/fakten"
 import { heute } from "./logik/plan"
 import { hatSport } from "./logik/auswahl"
@@ -317,6 +318,8 @@ export default function App() {
       )
       // Der Tag ist gemacht: Anpassungen nur für diesen Tag werden nicht mehr gebraucht
       if (e.plan_nr !== undefined) tagZuruecksetzen(d, e.plan_nr)
+      // Jahresplan, Quartalsende: Maximum der Hauptübung dieses Tages fürs nächste Quartal neu berechnen
+      if (e.plan_nr !== undefined) quartalsMaximum(d, e.plan_nr, tag)
       if (e.datum !== tag) d.erledigt[d.erledigt.length - 1].geplant = e.datum
       if (schmerzVor !== undefined) d.erledigt[d.erledigt.length - 1].schmerz_vor = schmerzVor
       // Schon-Einheit bei oder nach Krankheit: merken (Rückkehr-Stufen zählen, Auswertungen lassen sie aus)

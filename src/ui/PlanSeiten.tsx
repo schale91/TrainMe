@@ -3,6 +3,8 @@
 
 import { useState } from "react"
 import { TESTWOCHE, abschnittEntfernen, planAbschnitte, planAusText, planZuText, letzterPlanTag, testwocheAnhaengen } from "../logik/eigenerPlan"
+import { JAHRESPLAN_WOCHEN, jahresplanOffen, jahresplanStarten } from "../logik/ganzjahresplan"
+import { nurReha } from "../logik/auswahl"
 import { zuordnen } from "../logik/kraftbuch"
 import { heute } from "../logik/plan"
 import type { Daten } from "../logik/typen"
@@ -19,18 +21,24 @@ export function PlanSeite(props: { daten: Daten; aendern: (f: (d: Daten) => void
   const [name, setName] = useState(daten.eigenerPlan?.name || "Eigener Plan")
   const [text, setText] = useState(() => (daten.eigenerPlan ? planZuText(daten.eigenerPlan) : ""))
   const [meldung, setMeldung] = useState<string | null>(null)
-  // Abschnitt entfernen oder Testwoche anhängen: erst nach Bestätigung (folgenreiche Aktion)
-  const [frage, setFrage] = useState<{ art: "weg"; name: string; offen: number } | { art: "test" } | null>(null)
+  // Abschnitt entfernen, Testwoche anhängen oder Ganzjahresplan starten: erst nach Bestätigung (folgenreiche Aktion)
+  const [frage, setFrage] = useState<{ art: "weg"; name: string; offen: number } | { art: "test" } | { art: "jahr" } | null>(null)
   const abschnitte = planAbschnitte(daten)
   const testOffen = abschnitte.some((a) => a.name === TESTWOCHE && a.offen > 0)
+  const offenGesamt = abschnitte.reduce((s, a) => s + a.offen, 0)
+  // Der Ganzjahresplan ist ein Kraftplan mit schweren Grundübungen: nicht in der Reha, und nicht, solange er schon läuft
+  const jahrMoeglich = !nurReha(profil) && jahresplanOffen(daten) === 0
   const abschnittAktion = (f: NonNullable<typeof frage>) => {
-    const wirken = (d: Daten) => (f.art === "weg" ? void abschnittEntfernen(d, f.name) : testwocheAnhaengen(d))
+    const wirken = (d: Daten) => (f.art === "weg" ? void abschnittEntfernen(d, f.name) : f.art === "jahr" ? void jahresplanStarten(d, heute()) : testwocheAnhaengen(d))
     props.aendern(wirken)
     // Der Text unten zeigt den geänderten Plan, sonst brächte „Plan speichern“ die alten Tage zurück
-    const kopie: Daten = { ...daten, eigenerPlan: daten.eigenerPlan ? { ...daten.eigenerPlan, tage: [...daten.eigenerPlan.tage] } : undefined }
+    const kopie: Daten = { ...daten, profil: { ...profil }, tagplan: daten.tagplan ? { ...daten.tagplan } : undefined, eigenerPlan: daten.eigenerPlan ? { ...daten.eigenerPlan, tage: [...daten.eigenerPlan.tage] } : undefined }
     wirken(kopie)
-    if (kopie.eigenerPlan) setText(planZuText(kopie.eigenerPlan))
-    setMeldung(f.art === "weg" ? "„" + (f.name || "Ohne Abschnitt") + "“: " + f.offen + " offene Tage entfernt." : "Testwoche angehängt: Kniebeuge, Bankdrücken und Kreuzheben.")
+    if (kopie.eigenerPlan) {
+      setText(planZuText(kopie.eigenerPlan))
+      setName(kopie.eigenerPlan.name)
+    }
+    setMeldung(f.art === "weg" ? "„" + (f.name || "Ohne Abschnitt") + "“: " + f.offen + " offene Tage entfernt." : f.art === "jahr" ? "Ganzjahresplan gestartet: " + JAHRESPLAN_WOCHEN + " Wochen, es geht mit Woche 1, Tag A weiter." : "Testwoche angehängt: Kniebeuge, Bankdrücken und Kreuzheben.")
     setFrage(null)
   }
   const vorschau = text.trim() ? planAusText(text, name, zuordnen) : null
@@ -74,7 +82,7 @@ export function PlanSeite(props: { daten: Daten; aendern: (f: (d: Daten) => void
         </div>
       </Gruppe>
       {eigen && daten.eigenerPlan && !daten.eigenerPlan.wiederholen ? (
-        <Gruppe titel="Abschnitte" fuss="Zum Beispiel zwei Programme aus dem Kraftbuch hintereinander. Entfernen nimmt nur offene Tage heraus, Erledigtes bleibt. Die Testwoche hängt drei Tage an: Kniebeuge, Bankdrücken und Kreuzheben, je ein Satz mit 90 % so oft wie möglich.">
+        <Gruppe titel="Abschnitte" fuss="Zum Beispiel zwei Programme aus dem Kraftbuch hintereinander. Entfernen nimmt nur offene Tage heraus, Erledigtes bleibt. Die Testwoche hängt drei Tage an: Kniebeuge, Bankdrücken und Kreuzheben, je ein Satz mit 90 % so oft wie möglich. Der Ganzjahresplan ersetzt alle offenen Tage durch 52 Wochen.">
           {abschnitte.map((a) => (
             <Zeile
               key={a.name || "ohne"}
@@ -90,16 +98,20 @@ export function PlanSeite(props: { daten: Daten; aendern: (f: (d: Daten) => void
             />
           ))}
           {!testOffen ? <Zeile titel="Testwoche anhängen" untertitel="Kniebeuge, Bankdrücken, Kreuzheben, je ein Tag" onClick={() => setFrage({ art: "test" })} /> : null}
+          {jahrMoeglich ? <Zeile titel="Ganzjahresplan starten" untertitel={JAHRESPLAN_WOCHEN + " Wochen: Kraft, Klimmzüge, Sprünge, Skills und Läufe"} onClick={() => setFrage({ art: "jahr" })} /> : null}
         </Gruppe>
       ) : null}
-      <Blatt offen={!!frage} onClose={() => setFrage(null)} titel={frage?.art === "weg" ? "„" + (frage.name || "Ohne Abschnitt") + "“ entfernen?" : "Testwoche anhängen?"}>
+      <Blatt offen={!!frage} onClose={() => setFrage(null)} titel={frage?.art === "weg" ? "„" + (frage.name || "Ohne Abschnitt") + "“ entfernen?" : frage?.art === "jahr" ? "Ganzjahresplan starten?" : "Testwoche anhängen?"}>
         <p className="infokurz">
           {frage?.art === "weg"
             ? "Die " + frage.offen + " offenen Tage dieses Abschnitts fallen aus dem Plan. Erledigte Einheiten und dein Protokoll bleiben."
-            : "Ans Ende des Plans kommen drei Testtage: Kniebeuge, Bankdrücken und Kreuzheben, je nach dem Aufwärmen ein Satz mit 90 % deines Maximums so oft wie sauber möglich. Daraus schätzt TrainMe deine neuen Maxima."}
+            : frage?.art === "jahr"
+              ? (offenGesamt ? "Die " + offenGesamt + " offenen Tage deines bisherigen Plans fallen weg. " : "") +
+                "Dafür kommen " + JAHRESPLAN_WOCHEN + " Wochen mit je fünf Einheiten (A bis E, gedacht für Montag bis Freitag): Kniebeuge, Bankdrücken, Überkopfdrücken und Kreuzheben mit einem schweren Satz und leichteren danach, Klimmzüge viermal die Woche, Sprünge, Skills im Aufwärmen und die Läufe als Hinweis. Alle sechs bis sieben Wochen eine leichtere Woche, keine Testwochen: Dein Maximum berechnet TrainMe jetzt und danach einmal im Quartal aus deinen schweren Sätzen der letzten sechs Wochen. Erledigte Einheiten und dein Protokoll bleiben. Am besten an einem Montag beginnen."
+              : "Ans Ende des Plans kommen drei Testtage: Kniebeuge, Bankdrücken und Kreuzheben, je nach dem Aufwärmen ein Satz mit 90 % deines Maximums so oft wie sauber möglich. Daraus schätzt TrainMe deine neuen Maxima."}
         </p>
         <button type="button" className="knopf voll" onClick={() => frage && abschnittAktion(frage)}>
-          {frage?.art === "weg" ? "Offene Tage entfernen" : "Testwoche anhängen"}
+          {frage?.art === "weg" ? "Offene Tage entfernen" : frage?.art === "jahr" ? "Ganzjahresplan starten" : "Testwoche anhängen"}
         </button>
         <button type="button" className="knopf voll leise" onClick={() => setFrage(null)}>
           Abbrechen
