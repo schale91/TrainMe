@@ -289,6 +289,41 @@ describe("Ganzjahresplan und Deckenhöhe", () => {
   })
 })
 
+describe("Ganzjahresplan unter 2,20 m", () => {
+  const niedrig = jahresplanTage(0, 220)
+  it("nur Übungen, die unter die Decke passen; Sprünge nur noch zur Seite", () => {
+    const zuHoch = niedrig.flatMap((x) => x.uebungen.filter((u) => u.id && uebung(u.id)!.hoehe_cm > 220 && !/^(klimmzug|knieheben_haengend|dips_schlingentrainer|trizeps_ueberkopf|schulterdruecken_lh$)/.test(u.id)).map((u) => "Woche " + x.woche + " " + u.id))
+    // Stange, Ringe und Überkopfübungen (Überkopfdrücken, Trizeps über Kopf) bleiben: Die Stange hängt im Raum, über Kopf
+    // drückt man unter niedriger Decke im Sitzen oder kniend (Tausch „Immer“)
+    expect(zuHoch).toEqual([])
+    const ids = new Set(niedrig.flatMap((t) => t.uebungen.filter((u) => u.gruppe === "P").map((u) => u.id)))
+    expect(Array.from(ids).sort()).toEqual(["linienspruenge_seitlich", "seitliche_bounds", "skater"])
+    expect(niedrig[0].hinweis).toMatch(/Fitness-Check fest \(Taille\)/)
+    expect(niedrig.find((t) => t.woche === 20)!.uebungen.find((u) => u.id === "kniebeuge_lh")!.hinweis).toMatch(/Skater-Sprünge/)
+  })
+  it("ähnlich viele Sprungsätze wie in der hohen Fassung, höchstens so viele Übungen", () => {
+    for (let i = 0; i < tage.length; i++) {
+      const sp = (t: PlanTag) => t.uebungen.filter((u) => u.gruppe === "P")
+      expect(Math.abs(sp(tage[i]).reduce((s, u) => s + u.saetze, 0) - sp(niedrig[i]).reduce((s, u) => s + u.saetze, 0)), "Woche " + tage[i].woche + " " + tage[i].titel).toBeLessThanOrEqual(1)
+      expect(sp(niedrig[i]).length).toBeLessThanOrEqual(sp(tage[i]).length)
+      expect(new Set(sp(niedrig[i]).map((u) => u.id)).size).toBe(sp(niedrig[i]).length)
+    }
+  })
+})
+
+describe("Klimmzüge für wenige Wiederholungen", () => {
+  it("Montag ohne feste Mindestzahl über 2, Mittwoch und Donnerstag ab 1 Wiederholung", () => {
+    const mo = woche(2)[0].uebungen.find((u) => u.id === "klimmzug_gewicht")!
+    expect(mo.wdh_von).toBe(2)
+    expect(mo.hinweis).toMatch(/Unter 8 Klimmzügen/)
+    expect(woche(2)[2].uebungen.find((u) => u.id === "klimmzug")!.wdh_von).toBe(1)
+    expect(woche(2)[3].uebungen.find((u) => u.id === "klimmzug_untergriff")!.wdh_von).toBe(1)
+  })
+  it("Kniebeuge: jede Wiederholung schnell hoch", () => {
+    for (const nr of [1, 7, 20, 30, 47]) for (const u of woche(nr)[0].uebungen.filter((x) => x.id === "kniebeuge_lh")) expect(u.hinweis).toMatch(/so schnell hoch wie möglich/)
+  })
+})
+
 describe("freie Halteübungen", () => {
   it("werden in Sekunden erfasst, nicht mit Gewicht", () => {
     const d = daten()
