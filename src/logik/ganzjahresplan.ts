@@ -254,9 +254,22 @@ function danachText(jetzt: Stufe, vor: Stufe | null): string | undefined {
 }
 
 /** Sprung im Kontrast zur Kniebeuge: auf die Box, unter niedriger Decke nach vorn */
-const kontrastSprung = (w: Woche) => (passt(w, "box_sprung") ? "3 Sprünge auf die Box" : "3 Weitsprünge aus dem Stand")
+const kontrastSprung = (w: Woche) => (passt(w, "box_sprung") ? "3 Sprünge auf die Box" : passt(w, "weitsprung") ? "3 Weitsprünge aus dem Stand" : "3 Skater-Sprünge je Seite")
+
+/**
+ * Kniebeuge: jede Wiederholung mit voller Absicht schnell nach oben. Mit wenig Geschwindigkeitsverlust im Satz (also
+ * weit vor dem Versagen) stieg die Sprunghöhe am meisten (Rodríguez-Rosell 2021); Krafttraining allein verbessert die
+ * Sprunghöhe etwa so gut wie Sprungtraining (Meta-Analyse JSSM 2025). Wichtig, wo die Decke kaum Sprünge zulässt.
+ */
+const SCHNELL = " Jede Wiederholung so schnell hoch wie möglich, das Ablassen kontrolliert."
+const schnell = (liste: PlanUebung[]) => liste.map((u) => ({ ...u, hinweis: ((u.hinweis || "") + SCHNELL).trim() }))
 
 function hauptuebung(w: Woche, h: Heben): PlanUebung[] {
+  const aus = hauptuebungOhneTempo(w, h)
+  return h === "kniebeuge" ? schnell(aus) : aus
+}
+
+function hauptuebungOhneTempo(w: Woche, h: Heben): PlanUebung[] {
   const { id, name } = HEBEN[h]
   const kh = h === "kreuzheben"
   const warm = kh ? "4" : "3"
@@ -383,14 +396,46 @@ function spruengeFreitagFlach(w: Woche): PlanUebung[] {
   return [sprung("weitsprung_serie", "Weitsprünge in Serie", 3, 3, "Drei Sprünge am Stück, Weite messen. Reicht die Länge des Raums nicht, zwei am Stück."), sprung("skater", SKATER, 2, 6), sprung("einbeinsprung_seitlich", EIN_SEIT, 3, 2, "2 je Bein, auf Weite, Landung stehen.")]
 }
 
+const LINIE = "Seitliche Linienhüpfer"
+
+/**
+ * Sehr niedrige Decke (unter etwa 2,30 m): nur flache Sprünge zur Seite. Gleiche Satzzahl wie in der hohen Fassung.
+ * Dass sie allein die Sprunghöhe steigern, ist nicht belegt (keine Meta-Analyse nur zu seitlichen Sprüngen); die
+ * Sprungkraft trägt hier vor allem das schwere, schnelle Kniebeugen und Kreuzheben (Meta-Analyse JSSM 2025).
+ */
+function spruengeMontagSeitlich(w: Woche): PlanUebung[] {
+  const linie = (s: number, n: number, h?: string) => sprung("linienspruenge_seitlich", LINIE, s, n, h ?? "Flach und schnell über eine Linie, kurze Bodenkontakte. " + LANDUNG)
+  if (leicht(w)) return [linie(2, 10), sprung("skater", SKATER, 2, 4, "Abwechselnd, Landung zwei Sekunden halten.")]
+  if (w.teil === 1) return [linie(je([2, 3, 3, 3, 3], w.i), je([10, 10, 10, 10, 12], w.i)), sprung("skater", SKATER, je([2, 2, 3, 3, 3], w.i), je([4, 4, 4, 5, 5], w.i), "Abwechselnd, Landung zwei Sekunden halten, so weit wie die Decke es erlaubt flach bleiben.")]
+  if (w.teil === 2) return [linie(3, 12), sprung("skater", SKATER, 3, 5, "Abwechselnd, Landung halten."), sprung("seitliche_bounds", SERIE_SEIT, w.i < 3 ? 2 : 3, 4, "Fortlaufend von Bein zu Bein, flach.")]
+  if (w.phase === 2) return [linie(2, 12), sprung("seitliche_bounds", SERIE_SEIT, 3, 4, "Fortlaufend von Bein zu Bein, kurze Bodenkontakte."), sprung("skater", SKATER, 2, 4, "Auf Weite, volle Pause, Landung stehen.")]
+  if (w.phase === 3) return [sprung("seitliche_bounds", SERIE_SEIT, 3, 6, "Fortlaufend, kurze Bodenkontakte."), sprung("skater", SKATER, 3, 4, "Auf Weite, Landung stehen."), linie(2, 12)]
+  return [sprung("skater", SKATER, 4, 2, "Maximale Weite zur Seite, volle Pause, Landung stehen."), sprung("seitliche_bounds", SERIE_SEIT, 4, 3, "Auf Weite, volle Pause."), linie(2, 12)]
+}
+
+function spruengeFreitagSeitlich(w: Woche): PlanUebung[] {
+  const linie = (s: number, n: number) => sprung("linienspruenge_seitlich", LINIE, s, n, "Flach und schnell über eine Linie.")
+  if (leicht(w)) return [sprung("skater", SKATER, 2, 4, "Abwechselnd, Landung zwei Sekunden halten. " + LANDUNG), linie(2, 10)]
+  if (w.teil === 1) return [sprung("skater", SKATER, 2, 4, "Abwechselnd, Landung zwei Sekunden halten. " + LANDUNG), sprung("seitliche_bounds", SERIE_SEIT, je([2, 3, 3, 3, 3], w.i), je([4, 4, 4, 4, 5], w.i), "Fortlaufend von Bein zu Bein, flach."), linie(je([1, 1, 2, 2, 2], w.i), 10)]
+  // Drei Übungen statt vier (mehr flache Sprünge zur Seite gibt es nicht), gleiche Zahl an Sätzen
+  if (w.teil === 2) return [sprung("skater", SKATER, 2, 5, LANDUNG), sprung("seitliche_bounds", SERIE_SEIT, 4, 5, "Fortlaufend von Bein zu Bein, flach."), linie(3, 12)]
+  if (w.phase === 2) return [sprung("skater", SKATER, 4, 3, "Auf Weite, Landung halten."), sprung("seitliche_bounds", SERIE_SEIT, 3, 4), linie(2, 12)]
+  if (w.phase === 3) return [sprung("seitliche_bounds", SERIE_SEIT, 3, 6, "Fortlaufend, kurze Bodenkontakte."), sprung("skater", SKATER, 3, 4, "Auf Rasen oder Matte."), linie(3, 12)]
+  return [sprung("seitliche_bounds", SERIE_SEIT, 3, 4, "Auf Weite, volle Pause."), sprung("skater", SKATER, 2, 6), linie(3, 12)]
+}
+
 function spruengeMontag(w: Woche): PlanUebung[] {
   const hoch = spruengeMontagHoch(w)
-  return allePassen(w, hoch) ? hoch : spruengeMontagFlach(w)
+  if (allePassen(w, hoch)) return hoch
+  const flach = spruengeMontagFlach(w)
+  return allePassen(w, flach) ? flach : spruengeMontagSeitlich(w)
 }
 
 function spruengeFreitag(w: Woche): PlanUebung[] {
   const hoch = spruengeFreitagHoch(w)
-  return allePassen(w, hoch) ? hoch : spruengeFreitagFlach(w)
+  if (allePassen(w, hoch)) return hoch
+  const flach = spruengeFreitagFlach(w)
+  return allePassen(w, flach) ? flach : spruengeFreitagSeitlich(w)
 }
 
 function spruengeMontagHoch(w: Woche): PlanUebung[] {
@@ -423,6 +468,17 @@ const DROP = "Letzter Satz als Dropsatz: zweimal Gewicht senken und ohne Pause w
 /** Klimmzug-Test: Woche 1, dann alle vier Wochen (montags, frisch): ein Satz, daraus rechnen sich die Sätze danach */
 export const klimmzugTest = (nr: number) => nr % 4 === 1
 
+/**
+ * Schwere Klimmzüge am Montag. Wer im Test unter 8 schafft, kann keine Sätze mit 5 bis 7 Wiederholungen: dann viele
+ * kurze Sätze ohne Gewicht und Negative für mehr Umfang. Welche Methode die Zahl am schnellsten steigert, ist offen
+ * (randomisierter Vergleich ohne Unterschied zwischen normalen, beschwerten und Negativ-Klimmzügen); belegt ist nur,
+ * dass mehr Sätze mehr Kraft bringen (Pelland 2025). Die Schwelle 8 ist eigene Ableitung.
+ */
+const KLIMMZUG_SCHWER = (p: number) =>
+  "Unter 8 Klimmzügen im letzten Test: ohne Zusatzgewicht (0 kg eintragen), 2 bis 3 sauber je Satz und nach dem letzten Satz 2 Negative (oben starten, in 3 bis 5 Sekunden ablassen). Ab 8: Kurzhantel zwischen den Füßen oder Scheibe am Gurt, so viel, dass die Sätze bei " +
+  (p === 1 ? "5 bis 7" : p === 3 ? "4 bis 6" : "3 bis 5") +
+  " Wiederholungen liegen; sind alle am oberen Ende sauber, 2 kg mehr."
+
 const KLIMMZUG_ANTEIL = (w: Woche) => (w.phase === 1 ? "50 bis 60 %" : w.phase === 4 ? "etwa 60 %" : "60 bis 70 %") + " deiner Maximalzahl"
 
 function tagA(w: Woche): PlanUebung[] {
@@ -430,7 +486,7 @@ function tagA(w: Woche): PlanUebung[] {
   const p = w.phase
   const klimm = klimmzugTest(w.nr)
     ? ue("klimmzug", "Klimmzug im Obergriff (Test)", 1, 1, 25, { rir: 0, text: "max.", warm: "1", hinweis: "Maximalzahl strikt: aus dem gestreckten Hang bis Kinn über die Stange, ohne Schwung. Die Zahl merken: Mittwoch und Donnerstag rechnen ihre Sätze daraus." })
-    : ue("klimmzug_gewicht", "Klimmzug mit Zusatzgewicht", saetzeIn(w, w.teil === 1 || p === 4 ? 3 : 4), p === 1 ? 5 : p === 3 ? 4 : 3, p === 1 ? 7 : p === 3 ? 6 : 5, { rir: Math.max(1, r), warm: "1", hinweis: "Kurzhantel zwischen den Füßen oder Scheibe am Gurt. Ohne Zusatzgewicht beginnen (0 kg eintragen), bis alle Sätze am oberen Ende sauber sind, dann 2 kg mehr." })
+    : ue("klimmzug_gewicht", "Klimmzug, schwer", saetzeIn(w, 4), 2, p === 1 ? 7 : p === 3 ? 6 : 5, { rir: Math.max(1, r), warm: "1", hinweis: KLIMMZUG_SCHWER(p) })
   const schraeg = ue("schraegbankdruecken_kh", "Schrägbankdrücken mit Kurzhanteln", saetzeIn(w, p === 4 ? 2 : 3), p === 2 || p === 4 ? 6 : 8, p === 2 || p === 4 ? 10 : 12, { rir: Math.max(1, r - 1), warm: "1" })
   const wade = ue("wadenheben", "Wadenheben einbeinig", saetzeIn(w, p === 4 ? 2 : 3), p === 2 ? 6 : 8, p === 2 ? 8 : 10, { rir: Math.max(1, r), hinweis: TEMPO_WADE })
   const seit = ue("seitheben_kabel_einarmig", "Seitheben am Kabel", saetzeIn(w, 3), 12, p === 3 ? 20 : 15, { rir: Math.max(0, r - 1) })
@@ -465,7 +521,7 @@ function tagC(w: Woche): PlanUebung[] {
       ? ue("dips_brust", "Dips an der Dip-Station", saetzeIn(w, 3), 6, w.teil === 1 ? 10 : 12, { rir: Math.max(2, r), warm: "1", hinweis: "Bis der Oberarm waagerecht ist, 2 Sekunden ablassen, nie bis zum Versagen." })
       : ue("dips_gewicht", "Dips mit Zusatzgewicht", saetzeIn(w, p === 4 ? 3 : 4), p === 3 ? 5 : p === 4 ? 3 : 4, p === 3 ? 8 : p === 4 ? 5 : 6, { rir: 2, warm: "1", hinweis: "Bis der Oberarm waagerecht ist, 2 Sekunden ablassen." })
   const latzug = ue("latzug", "Latzug, weiter Griff", saetzeIn(w, p === 3 ? 4 : 3), p === 1 ? 10 : p === 3 ? 8 : 6, p === 1 || p === 3 ? 12 : 10, { rir: Math.max(1, r - 1), warm: "1" })
-  const klimm = ue("klimmzug", "Klimmzug im Obergriff", saetzeIn(w, w.teil === 1 || p === 4 ? 4 : 5), 3, 10, { rir: Math.max(2, r), text: KLIMMZUG_ANTEIL(w), hinweis: "Jeder Satz mit " + KLIMMZUG_ANTEIL(w) + ". Jede Woche eine Wiederholung je Satz mehr, alle vier Wochen montags die Maximalzahl neu testen. Ziehen Ellbogen oder Schulter, einen Satz weglassen statt durchbeißen." })
+  const klimm = ue("klimmzug", "Klimmzug im Obergriff", saetzeIn(w, w.teil === 1 || p === 4 ? 4 : 5), 1, 10, { rir: Math.max(2, r), text: KLIMMZUG_ANTEIL(w), hinweis: "Jeder Satz mit " + KLIMMZUG_ANTEIL(w) + ". Jede Woche eine Wiederholung je Satz mehr, alle vier Wochen montags die Maximalzahl neu testen. Ziehen Ellbogen oder Schulter, einen Satz weglassen statt durchbeißen." })
   const face = ue("face_pull", "Face Pull am Kabel", saetzeIn(w, p === 2 || p === 4 ? 2 : 3), 12, 15, { rir: 1 })
   const seit = ue("seitheben", "Seitheben mit Kurzhanteln", saetzeIn(w, p === 3 ? 3 : 2), 12, 20, { rir: Math.max(0, r - 1), pause: 60, hinweis: leicht(w) ? undefined : DROP })
   const aus: PlanUebung[] = [...handstand(w, 4), ringstuetz(w), ...paar("A", dips, latzug, 90), ...paar("B", klimm, face, 90)]
@@ -479,7 +535,7 @@ function tagD(w: Woche): PlanUebung[] {
   const r = reserve(w)
   const p = w.phase
   const front = ue("frontkniebeuge_lh", "Frontkniebeuge", saetzeIn(w, p >= 3 ? 2 : 3), p === 1 ? 6 : p === 2 ? 4 : 5, p === 1 ? 8 : p === 2 ? 6 : 5, { rir: p === 1 ? 3 : 2, warm: "2", hinweis: "Mittelschwer, flache Schuhe, ohne Fersenerhöhung. Gestern waren Intervalle, morgen sind Kreuzheben und Sprünge." })
-  const unter = ue("klimmzug_untergriff", "Klimmzug im Untergriff", saetzeIn(w, w.teil === 1 || p === 4 ? 3 : 4), 3, 10, { rir: Math.max(2, r), text: KLIMMZUG_ANTEIL(w), hinweis: "Jeder Satz mit " + KLIMMZUG_ANTEIL(w) + "." })
+  const unter = ue("klimmzug_untergriff", "Klimmzug im Untergriff", saetzeIn(w, w.teil === 1 || p === 4 ? 3 : 4), 1, 10, { rir: Math.max(2, r), text: KLIMMZUG_ANTEIL(w), hinweis: "Jeder Satz mit " + KLIMMZUG_ANTEIL(w) + "." })
   const wade = ue("wadenheben_sitzend_kh", "Wadenheben sitzend", saetzeIn(w, p === 4 ? 2 : 3), p === 2 ? 10 : 12, 15, { rir: 1, hinweis: "Kurzhanteln oder Scheibe auf den Knien, unten kurz dehnen." })
   const aus: PlanUebung[] = [frontLever(w, p === 2 ? 4 : 5), ...muscleUp(w, true), ...hauptuebung(w, "ueberkopf"), ...paar("A", front, unter, 120)]
   if (p === 1) aus.push(...paar("B", ue("bulgarisch_kh", "Bulgarische Split-Kniebeuge", saetzeIn(w, 2), 8, 10, { rir: 3, hinweis: "Leicht bleiben, morgen sind Sprünge." }), wade, 60))
@@ -548,7 +604,7 @@ const TITEL = ["A · Kniebeuge, Klimmzug, Sprünge", "B · Bankdrücken, Hüfte,
 
 function hinweisVon(w: Woche, tag: number): string | undefined {
   const teile: string[] = []
-  if (w.nr === 1 && tag === 0) teile.push("Woche 1 ist der Einstieg: bewusst leicht. Wer mag, hält Ausgangswerte im Fitness-Check fest (" + (passt(w, "strecksprung") ? "Weitsprung, Sprunghöhe, Taille" : "Weitsprung, Taille") + ").")
+  if (w.nr === 1 && tag === 0) teile.push("Woche 1 ist der Einstieg: bewusst leicht. Wer mag, hält Ausgangswerte im Fitness-Check fest (" + [passt(w, "weitsprung") ? "Weitsprung" : "", passt(w, "strecksprung") ? "Sprunghöhe" : "", "Taille"].filter((x) => !!x).join(", ") + ").")
   if (w.art === "deload" && tag === 0) teile.push("Leichtere Woche: gleiches Gewicht, etwa halb so viele Sätze, mehr Reserve. Nichts nachholen. Fühlst du dich frisch und nichts zwickt, darfst du die Tage dieser Woche auch auslassen („Diesen Plantag auslassen“): Der Nutzen leichter Wochen ist Erfahrungswissen, nicht belegt.")
   if (quartalsende(w.nr) && tag === 0) teile.push("Quartalsende: TrainMe berechnet diese Woche deine Maxima neu, als Mittel der besten drei schweren Einheiten der letzten sechs Wochen. Die nächsten zwölf Wochen rechnen damit.")
   if (tag === 2) teile.push("Lauf heute Mittag (höchstens 40 Minuten, mindestens 6 Stunden vor dieser Einheit): " + laufB(w.nr) + ".")
@@ -576,7 +632,7 @@ export function jahresplanTage(ab = 0, decke?: number): PlanTag[] {
 }
 
 /** Fassung des Plans; steigt, wenn sich Inhalte ändern, die laufende Pläne übernehmen sollen */
-export const JAHRESPLAN_FASSUNG = 2
+export const JAHRESPLAN_FASSUNG = 3
 
 /**
  * Niedrigste Decke der Orte, an denen laut Wochenplan trainiert wird (sonst die des ersten Orts). Der Plan läuft

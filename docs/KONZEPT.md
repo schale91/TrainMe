@@ -96,6 +96,9 @@ Jede Entscheidung ist gegen Studien geprüft; wo die Belege dünn sind, steht es
 | Phase 3: Kraft mit wenigen schweren Sätzen halten | Kraft bleibt mit deutlich weniger Umfang erhalten, solange die Last hoch bleibt (Spiering 2021) | mittel |
 | Klimmzüge viermal je Woche | Häufiger bringt nur mehr, weil mehr Umfang hineinpasst (Grgic 2018); kontrollierte Vergleiche von Klimmzug-Programmen fehlen | dünn |
 | Unter niedriger Decke Sprünge nach vorn und zur Seite statt nach oben | Horizontale Sprungprogramme verbessern die Sprunghöhe mindestens so gut wie vertikale und die Weite besser; beidbeinig und einbeinig gemischt wirkte am besten (Moran 2021, Meta-Analyse); eine neuere Meta-Analyse fand keinen klaren Unterschied zwischen beiden Richtungen (Huang 2024) | mittel |
+| Unter etwa 2,30 m nur flache Sprünge zur Seite (Linienhüpfer, Skater, seitliche Sprungserie) | Keine Meta-Analyse nur zu seitlichen Sprüngen; dass sie allein die Sprunghöhe steigern, ist nicht belegt. Die Sprungkraft trägt hier das Krafttraining: Es verbessert die Sprunghöhe etwa so gut wie Sprungtraining (Meta-Analyse JSSM 2025) | dünn für die Seitsprünge, mittel fürs Krafttraining |
+| Kniebeuge: jede Wiederholung so schnell hoch wie möglich, Sätze weit vor dem Versagen | Mit wenig Geschwindigkeitsverlust im Satz stiegen Sprunghöhe und Sprint am meisten (Rodríguez-Rosell 2021, 33 Männer) | mittel |
+| Montag Klimmzug: unter 8 im Test ohne Gewicht, 2 bis 3 je Satz plus 2 Negative; Mittwoch und Donnerstag Sätze ab 1 Wiederholung | Kein Verfahren klar besser (randomisierter Vergleich ohne Unterschied zwischen normalen, beschwerten und Negativ-Klimmzügen, Kongressbeitrag 2017); mehr Sätze, mehr Kraft (Pelland 2025). Schwelle 8: Ableitung | dünn |
 | Unter niedriger Decke Handstand im Winkel (Füße auf der Box) und Muscle-up an tief gehängten Ringen | Keine Studie. Hält Schulterkraft, Handgelenke und den Übergang vom Zug in den Stütz; das Gleichgewicht im freien Handstand trainiert es nicht | Ableitung |
 
 Die Hinweise an den Hauptübungen nennen, was sich gegenüber der Vorwoche ändert (mehr Gewicht, eine Wiederholung mehr,
@@ -112,6 +115,9 @@ Boxsprüngen. Der gestreckte Handstand braucht etwa 2,50 m, darunter kommt der H
 freien Hang setzt TrainMe ab 2,80 m an (eigene Schätzung), darunter an tief gehängten Ringen. Ein schon laufender
 Ganzjahresplan passt seine offenen Tage beim nächsten Öffnen an und wieder, wenn sich die Deckenhöhe ändert; erledigte
 Tage bleiben. Klimmzüge stehen im Katalog mit 2,50 m, bleiben aber im Plan: Wer eine Stange hat, hat sie in seinem Raum.
+Unter etwa 2,30 m (ab 0.49) passen auch Weitsprung, Einbeinsprünge und Pogo-Sprünge nicht mehr; dann bleiben nur
+Linienhüpfer, Skater und seitliche Sprungserie, und der Kontrast zur Kniebeuge nimmt Skater-Sprünge. Überkopfdrücken
+stehend und Trizeps über Kopf bleiben im Plan; unter niedriger Decke tauscht man sie dauerhaft gegen die Fassung im Sitzen.
 
 ### Warum diese Übung?
 
@@ -300,7 +306,10 @@ Nach jedem abgehakten Satz läuft die Pause. In der Android-App übernimmt ein V
 - Travis SK et al. (2020): Tapering and Peaking Maximal Strength for Powerlifting Performance: A Review. *Sports* 8(9), 125.
 - Coleman M et al. (2024): Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations. *PeerJ* 12, e16777.
 - Moran J et al. (2021): Effects of Vertically and Horizontally Orientated Plyometric Training on Physical Performance: A Meta-analytical Comparison. *Sports Medicine* 51(1), 65–79.
-- Huang et al. (2024): Meta-Analyse zu horizontal und vertikal ausgerichtetem Sprungtraining. *PeerJ*, e18047 (https://peerj.com/articles/18047).
+- Huang et al. (2024): Effects of direction specific exercise training on athletic performance: a systematic review and meta-analysis. *PeerJ*, e18047 (https://peerj.com/articles/18047).
+- Effects of Physical Training Programs on Healthy Athletes’ Vertical Jump Height: A Systematic Review With Meta-Analysis (2025). *Journal of Sports Science and Medicine* 24, 236–257 (https://pmc.ncbi.nlm.nih.gov/articles/PMC12131147/).
+- Rodríguez-Rosell D et al. (2021): Effect of velocity loss during squat training on neuromuscular performance. *Scandinavian Journal of Medicine & Science in Sports* (https://core.ac.uk/download/463982579.pdf).
+- Effects of different pull-up training strategies on pull-up scores (2017), Kongressbeitrag ACSM, Board 118 (https://www.researchgate.net/publication/318099148).
 - Spiering BA et al. (2021): Maintaining Physical Performance: The Minimal Dose of Exercise Needed to Preserve Endurance and Strength Over Time. *Journal of Strength and Conditioning Research* 35(5), 1449–1458.
 - Grgic J et al. (2018): Effect of Resistance Training Frequency on Gains in Muscular Strength: A Systematic Review and Meta-Analysis. *Sports Medicine* 48(5), 1207–1220.
 - Pelland JC et al. (2025): The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains. *Sports Medicine*.
