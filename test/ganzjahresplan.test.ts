@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { uebung } from "../src/daten/uebungen/index"
 import { einheitAusPlan, naechsterPlanTag, planAbschnitte, planVorgabe } from "../src/logik/eigenerPlan"
-import { JAHRESPLAN, berechnetesMaximum, jahresplanOffen, jahresplanStarten, jahresplanTage, klimmzugTest, laufA, laufB, quartalsMaximum, wocheVon } from "../src/logik/ganzjahresplan"
+import { JAHRESPLAN, berechnetesMaximum, jahresplanAnpassen, jahresplanOffen, jahresplanStarten, jahresplanTage, jahresplanVeraltet, planDecke, klimmzugTest, laufA, laufB, quartalsMaximum, wocheVon } from "../src/logik/ganzjahresplan"
 import { leer, neuesProfil } from "../src/logik/speicher"
 import type { Daten, PlanTag, Uebung } from "../src/logik/typen"
 
@@ -190,5 +190,114 @@ describe("Ganzjahresplan", () => {
     d.ersatz = { schulterdruecken_lh: "schulterdruecken_kh_sitzend" }
     const ohp = d.eigenerPlan!.tage.find((t) => t.woche === 13 && t.titel[0] === "D")!
     expect(quartalsMaximum(d, ohp.nr, "2027-03-18")).toBeNull()
+  })
+})
+
+describe("Ganzjahresplan und Deckenhöhe", () => {
+  const flach = jahresplanTage(0, 240)
+  const zuHoch = (t: PlanTag[], decke: number) => t.flatMap((x) => x.uebungen.filter((u) => u.id && uebung(u.id)!.hoehe_cm > decke && !/^(klimmzug|knieheben_haengend|dips_schlingentrainer)/.test(u.id)).map((u) => "Woche " + x.woche + " " + u.id))
+
+  it("unter 2,40 m: keine Sprünge nach oben, kein gestreckter Handstand, Muscle-up nur an tiefen Ringen", () => {
+    expect(zuHoch(flach, 240)).toEqual([])
+    const namen = new Set(flach.flatMap((t) => t.uebungen.map((u) => u.name)))
+    for (const n of ["Sprung auf die Box", "Strecksprung", "Hocksprung", "Niedersprung mit Absprung", "Squat Jump aus der Hocke", "Handstand an der Wand", "Handstand frei (Kick-ups)", "Ring-Muscle-up", "Brust-zur-Stange-Klimmzug"]) expect(namen.has(n), n).toBe(false)
+    expect(namen.has("Handstand im Winkel (Füße auf der Box)")).toBe(true)
+    expect(namen.has("Ring-Muscle-up an tiefen Ringen")).toBe(true)
+    // Kein Hinweis schickt auf die Box oder nennt die Sprunghöhe
+    for (const t of flach) {
+      expect(t.hinweis || "").not.toMatch(/Sprunghöhe/)
+      for (const u of t.uebungen) expect(u.hinweis || "", "Woche " + t.woche + " " + u.name).not.toMatch(/auf die Box|Maximale Höhe|Brust zur Wand/)
+    }
+    // Der Kontrast zur Kniebeuge springt nach vorn
+    expect(flach.find((t) => t.woche === 20)!.uebungen.find((u) => u.id === "kniebeuge_lh")!.hinweis).toMatch(/3 Weitsprünge aus dem Stand/)
+  })
+
+  it("die flache Fassung hat gleich viele Übungen, ähnlich viele Sprungsätze und passt in dieselbe Zeit", () => {
+    const d = daten()
+    const spruenge = (t: PlanTag) => t.uebungen.filter((u) => u.gruppe === "P")
+    for (let i = 0; i < tage.length; i++) {
+      expect(flach[i].uebungen.length, "Woche " + tage[i].woche + " " + tage[i].titel).toBe(tage[i].uebungen.length)
+      const [a, b] = [tage[i], flach[i]].map((t) => spruenge(t).reduce((s, u) => s + u.saetze, 0))
+      expect(Math.abs(a - b), "Woche " + tage[i].woche + " " + tage[i].titel).toBeLessThanOrEqual(1)
+      const e = einheitAusPlan(d.profil!, d, flach[i], "2027-01-04", 0, () => [])
+      expect(e.minuten, "Woche " + flach[i].woche + " " + flach[i].titel).toBeLessThanOrEqual(62)
+      // Krafttraining bleibt gleich: alles außer Sprüngen und Skills
+      const kraft = (t: PlanTag) => JSON.stringify(t.uebungen.filter((u) => u.gruppe !== "P" && u.gruppe !== "S" && u.id !== "kniebeuge_lh"))
+      expect(kraft(flach[i])).toBe(kraft(tage[i]))
+    }
+    // jede Sprungeinheit mit mindestens zwei verschiedenen Übungen
+    for (const t of flach) if (spruenge(t).length) expect(new Set(spruenge(t).map((u) => u.id)).size).toBe(spruenge(t).length)
+  })
+
+  it("hohe Räume behalten den Plan unverändert; 2,60 m tauscht nur, was dort nicht passt", () => {
+    expect(JSON.stringify(jahresplanTage(0, 300))).toBe(JSON.stringify(tage))
+    const mittel = jahresplanTage(0, 260)
+    expect(zuHoch(mittel, 260)).toEqual([])
+    expect(mittel[0].uebungen.some((u) => u.id === "box_sprung")).toBe(true)
+    expect(mittel[0].uebungen.some((u) => u.id === "handstand_halten_wand")).toBe(true)
+    // Muscle-up aus dem freien Hang braucht mehr als 2,60 m
+    expect(mittel.some((t) => t.uebungen.some((u) => u.name === "Ring-Muscle-up"))).toBe(false)
+  })
+
+  it("die Decke kommt vom niedrigsten Trainingsort", () => {
+    const d = daten()
+    const ort = d.profil!.orte[0]
+    d.profil!.orte = [{ ...ort, deckenhoehe_cm: 400 }, { ...ort, name: "Keller", deckenhoehe_cm: 240 }]
+    d.profil!.woche = d.profil!.woche.map((_, i) => (i === 0 ? { art: "training", ort: 0 } : i === 2 ? { art: "training", ort: 1 } : { art: "frei" }))
+    expect(planDecke(d)).toBe(240)
+    d.profil!.woche = d.profil!.woche.map((_, i) => (i === 0 ? { art: "training", ort: 0 } : { art: "frei" }))
+    expect(planDecke(d)).toBe(400)
+  })
+
+  it("ein laufender Plan passt seine offenen Tage an, Erledigtes bleibt", () => {
+    const d = daten()
+    d.profil!.orte = [{ ...d.profil!.orte[0], deckenhoehe_cm: 240 }]
+    // Plan aus der Zeit vor der Anpassung: ohne Fassung, mit Sprüngen nach oben
+    const alt = d.eigenerPlan!.tage.filter((t) => t.nr <= 3)
+    d.eigenerPlan = { name: JAHRESPLAN, quelle: "jahresplan", start: "2026-12-14", tage: [...alt, ...jahresplanTage(3)] }
+    d.erledigt.push({ datum: "2026-12-14", art: "kraft", titel: "A", minuten: 55, saetze: 20, xp: 10, plan_nr: 4 } as Daten["erledigt"][number])
+    const erster = JSON.stringify(d.eigenerPlan.tage[3])
+    expect(jahresplanVeraltet(d)).toBe(true)
+    const anders = jahresplanAnpassen(d)
+    expect(anders).toBeGreaterThan(100)
+    expect(d.eigenerPlan.tage.length).toBe(3 + 260)
+    expect(d.eigenerPlan.tage.map((t) => t.nr)).toEqual(Array.from({ length: 263 }, (_, i) => i + 1))
+    // der erledigte Montag bleibt, wie er war; ab Dienstag gilt die flache Fassung
+    expect(JSON.stringify(d.eigenerPlan.tage[3])).toBe(erster)
+    expect(JSON.stringify(d.eigenerPlan.tage.slice(4))).toBe(JSON.stringify(jahresplanTage(3, 240).slice(1)))
+    expect(d.eigenerPlan.decke_cm).toBe(240)
+    expect(jahresplanVeraltet(d)).toBe(false)
+    expect(jahresplanAnpassen(d)).toBe(0)
+    // höhere Decke unter Profil, Orte: der Plan zieht nach
+    d.profil!.orte = [{ ...d.profil!.orte[0], deckenhoehe_cm: 300 }]
+    expect(jahresplanVeraltet(d)).toBe(true)
+    jahresplanAnpassen(d)
+    expect(d.eigenerPlan.tage[8].uebungen.some((u) => u.id === "box_sprung")).toBe(true)
+    // andere Pläne bleiben unberührt
+    const k = daten()
+    expect(jahresplanVeraltet(k)).toBe(false)
+    expect(jahresplanAnpassen(k)).toBe(0)
+  })
+
+  it("Starten nimmt die Deckenhöhe gleich mit", () => {
+    const d = daten()
+    d.profil!.orte = [{ ...d.profil!.orte[0], deckenhoehe_cm: 240 }]
+    jahresplanStarten(d, "2026-12-14")
+    expect(d.eigenerPlan!.decke_cm).toBe(240)
+    expect(jahresplanVeraltet(d)).toBe(false)
+    expect(d.eigenerPlan!.tage.some((t) => t.uebungen.some((u) => u.id === "box_sprung"))).toBe(false)
+  })
+})
+
+describe("freie Halteübungen", () => {
+  it("werden in Sekunden erfasst, nicht mit Gewicht", () => {
+    const d = daten()
+    const t = jahresplanTage(0, 240)[0]
+    const e = einheitAusPlan(d.profil!, d, t, "2027-01-04", 0, () => [])
+    const p = e.plaetze.find((x) => x.uebung.name === "Handstand im Winkel (Füße auf der Box)")!
+    expect(p.uebung.belastung).toBe("zeit")
+    expect(p.vorgabe.last).toBe(20)
+    const b = einheitAusPlan(d.profil!, d, tage[1], "2027-01-05", 0, () => []).plaetze.find((x) => x.uebung.name === "Tuck Front Lever")!
+    expect(b.uebung.belastung).toBe("zeit")
   })
 })

@@ -26,7 +26,14 @@
 // die Schätzung der Reserve liegt näher an der Wahrheit (Halperin 2022). Das Mittel statt des Bestwerts, weil der
 // höchste von vielen ungenauen Schätzwerten systematisch zu hoch liegt; ein einzelner schwacher Tag zieht es trotzdem
 // nicht nach unten. Wer mitten im Quartal klar stärker ist, kann nach der Einheit „Als Maximum übernehmen“ tippen.
+//
+// Deckenhöhe (Hinweis des Inhabers, 14.12.2026): Der Plan richtet sich nach der niedrigsten Decke der Trainingsorte
+// (Profil, Orte). Passt eine Übung laut Katalog nicht darunter, kommt die flache Fassung: Sprünge nach vorn und zur
+// Seite statt nach oben (für die Sprungkraft mindestens gleichwertig, Moran 2021; Huang 2024 fand keinen klaren
+// Unterschied), Handstand im Winkel statt an der Wand, Muscle-up an tief gehängten Ringen. Handstand und Muscle-up
+// in der flachen Fassung sind eigene Ableitung: Sie halten die Kraftbasis, das freie Üben ersetzen sie nicht.
 
+import { uebung } from "../daten/uebungen/index"
 import { letzterPlanTag } from "./eigenerPlan"
 import { belastbaresE1rm } from "./progression"
 import type { Daten, PlanTag, PlanUebung, Satz } from "./typen"
@@ -44,7 +51,19 @@ interface Woche {
   /** Woche im Teil, ab 0 (nur Belastungswochen zählen sinnvoll) */
   i: number
   art: WochenArt
+  /** Niedrigste Decke der Trainingsorte in cm; fehlt sie, gilt der Plan ohne Einschränkung */
+  decke?: number
 }
+
+/** Passt die Katalogübung unter die Decke dieser Woche? */
+const passt = (w: Woche, id: string) => (uebung(id)?.hoehe_cm ?? 0) <= (w.decke ?? 9999)
+
+/**
+ * Ein Muscle-up aus dem freien Hang braucht etwa so viel Raum (eigene Schätzung: Hang mit angewinkelten Knien rund
+ * 1,95 m bis zu den Händen, im Stütz liegt der Kopf rund 85 cm darüber). Darunter geht er nur an tief gehängten Ringen.
+ */
+export const MUSCLE_UP_HOEHE_CM = 280
+const tief = (w: Woche) => (w.decke ?? 9999) < MUSCLE_UP_HOEHE_CM
 
 const TEILE: { von: number; bis: number }[] = [
   { von: 1, bis: 6 },
@@ -234,6 +253,9 @@ function danachText(jetzt: Stufe, vor: Stufe | null): string | undefined {
   return undefined
 }
 
+/** Sprung im Kontrast zur Kniebeuge: auf die Box, unter niedriger Decke nach vorn */
+const kontrastSprung = (w: Woche) => (passt(w, "box_sprung") ? "3 Sprünge auf die Box" : "3 Weitsprünge aus dem Stand")
+
 function hauptuebung(w: Woche, h: Heben): PlanUebung[] {
   const { id, name } = HEBEN[h]
   const kh = h === "kreuzheben"
@@ -249,11 +271,11 @@ function hauptuebung(w: Woche, h: Heben): PlanUebung[] {
     const [s, p] = je(KONTRAST, w.i)
     const vor = w.i > 0 ? je(KONTRAST, w.i - 1) : null
     const text = !vor ? EINSTIEG : p > vor[1] ? "Stellschraube diese Woche: mehr Gewicht, dafür ein Satz weniger." : s > vor[0] ? "Stellschraube diese Woche: gleiches Gewicht, ein Satz mehr." : GLEICH
-    return [pz(id, name + " (Kontrast)", s, 3, p, reserveBei(3, p), { pause: 210, warm, hinweis: text + TAGESFORM + " Kontrast: 60 bis 90 Sekunden nach jedem Satz 3 Sprünge auf die Box, dann den Rest der Pause." })]
+    return [pz(id, name + " (Kontrast)", s, 3, p, reserveBei(3, p), { pause: 210, warm, hinweis: text + TAGESFORM + " Kontrast: 60 bis 90 Sekunden nach jedem Satz " + kontrastSprung(w) + ", dann den Rest der Pause." })]
   }
   const jetzt = stufe(w.teil, w.i, h)
   const vor = w.i > 0 ? stufe(w.teil, w.i - 1, h) : null
-  const top = pz(id, name + " (schwerer Satz)", 1, jetzt.twdh, jetzt.tp, reserveBei(jetzt.twdh, jetzt.tp), { pause: 180, warm, hinweis: topText(jetzt, vor) + TAGESFORM + (h === "kniebeuge" && w.phase === 4 ? " Kontrast: 60 bis 90 Sekunden danach 3 Sprünge auf die Box." : "") })
+  const top = pz(id, name + " (schwerer Satz)", 1, jetzt.twdh, jetzt.tp, reserveBei(jetzt.twdh, jetzt.tp), { pause: 180, warm, hinweis: topText(jetzt, vor) + TAGESFORM + (h === "kniebeuge" && w.phase === 4 ? " Kontrast: 60 bis 90 Sekunden danach " + kontrastSprung(w) + "." : "") })
   return [top, pz(id, name, jetzt.ds, jetzt.dwdh, jetzt.dp, Math.min(4, reserveBei(jetzt.dwdh, jetzt.dp)), { pause: 150, hinweis: danachText(jetzt, vor) })]
 }
 
@@ -263,6 +285,13 @@ const steig = (w: Woche, start: number, schritt: number, max: number) => (leicht
 
 function handstand(w: Woche, saetze: number): PlanUebung[] {
   const s = saetzeIn(w, saetze)
+  // Decke zu niedrig für den gestreckten Handstand: im Winkel, Füße auf Box oder Bank (braucht etwa 1,40 m)
+  if (!passt(w, "handstand_halten_wand")) {
+    const RAUM = " Der gestreckte Handstand passt nicht unter deine Decke: Das hier hält Schultern und Handgelenke bereit. Frei üben kannst du ihn nur draußen oder in einem höheren Raum."
+    if (w.teil === 1) return [halten(undefined, "Handstand im Winkel (Füße auf der Box)", s, steig(w, 20, 5, 30), { gruppe: "S", hinweis: "Hände schulterbreit am Boden, Füße auf Box oder Bank, Hüfte über die Schultern schieben, Arme gestreckt. Vorher 1 bis 2 Minuten Handgelenke vorbereiten." + RAUM })]
+    if (w.teil === 2) return [halten(undefined, "Handstand im Winkel (Füße auf der Box)", s, steig(w, 30, 5, 40), { gruppe: "S", hinweis: "Rumpf so senkrecht wie möglich, Schultern weit nach oben schieben." + RAUM })]
+    return [halten(undefined, "Handstand im Winkel mit Gewichtsverlagerung", s, w.phase === 2 ? steig(w, 20, 5, 30) : 30, { gruppe: "S", hinweis: "Im Winkel das Gewicht langsam von einer Hand auf die andere verlagern, die entlastete Hand bleibt am Boden oder hebt kurz ab." + RAUM })]
+  }
   if (w.teil === 1) return [halten("handstand_halten_wand", "Handstand an der Wand", s, steig(w, 30, 5, 40), { gruppe: "S", hinweis: "Brust zur Wand, gerade Linie. Vorher 1 bis 2 Minuten Handgelenke vorbereiten und den Radschlag-Abgang üben." })]
   if (w.teil === 2) return [halten("handstand_halten_wand", "Handstand an der Wand", s, steig(w, 40, 5, 45), { gruppe: "S", hinweis: "Brust zur Wand. Fersen und Zehen abwechselnd kurz von der Wand lösen." })]
   const frei = w.phase === 2 ? steig(w, 6, 2, 10) : w.phase === 3 ? steig(w, 8, 2, 15) : 15
@@ -286,16 +315,30 @@ function muscleUp(w: Woche, donnerstag: boolean): PlanUebung[] {
   const g = { gruppe: "S", pause: 60 }
   const hang = (s: number) => halten(undefined, "False-Grip-Hang an den Ringen", saetzeIn(w, s), steig(w, 15, 5, w.teil === 1 ? 25 : 30), { ...g, hinweis: "Handgelenk über dem Ring, Schultern aktiv." })
   const frei = (name: string, s: number, von: number, bis: number, hinweis: string) => ({ ...ue("", name, saetzeIn(w, s), von, bis, { ...g, rir: 2, hinweis }), id: undefined }) as PlanUebung
-  if (w.phase === 1) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, langsam vom Zug in den Stütz drehen. Ohne Gewicht eintragen."), hang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen. Ohne Gewicht eintragen."), hang(2)]
-  if (w.teil === 3) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, so wenig Beinhilfe wie möglich. Ohne Gewicht eintragen.")] : [frei("Brust-zur-Stange-Klimmzug", 3, 3, 3, "Explosiv ziehen, bis die Brust die Stange berührt. Ohne Gewicht eintragen."), hang(2)]
-  if (w.teil === 4) return donnerstag ? [frei("Negativ-Muscle-up", 3, 2, 2, "Aus dem Stütz in 3 bis 5 Sekunden kontrolliert durch den Übergang ablassen. Ohne Gewicht eintragen.")] : [frei("False-Grip-Klimmzug an den Ringen", 3, 3, 3, "Bis die Ringe an der Brust sind. Ohne Gewicht eintragen.")]
+  // Unter niedriger Decke: an tief gehängten Ringen, damit der Kopf über den Händen Platz hat
+  const t = tief(w)
+  const DECKE = " Kommt der Kopf über der Stange der Decke nahe, an tief gehängten Ringen ziehen (Ringe zur Brust)."
+  const TIEF = "Ringe etwa auf Brusthöhe hängen, damit der Kopf im Stütz unter der Decke bleibt. "
+  if (w.phase === 1) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, langsam vom Zug in den Stütz drehen. Ohne Gewicht eintragen."), hang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen. Ohne Gewicht eintragen." + (t ? DECKE : "")), hang(2)]
+  if (w.teil === 3)
+    return donnerstag
+      ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, so wenig Beinhilfe wie möglich. Ohne Gewicht eintragen.")]
+      : [t ? frei("Explosiver Klimmzug an den Ringen", 3, 3, 3, "Ringe so hängen, dass über dem Kopf Platz bleibt. Explosiv ziehen, bis die Ringe an der Brust sind. Ohne Gewicht eintragen.") : frei("Brust-zur-Stange-Klimmzug", 3, 3, 3, "Explosiv ziehen, bis die Brust die Stange berührt. Ohne Gewicht eintragen."), hang(2)]
+  if (w.teil === 4) return donnerstag ? [frei("Negativ-Muscle-up", 3, 2, 2, (t ? TIEF + "Knie anwinkeln. " : "") + "Aus dem Stütz in 3 bis 5 Sekunden kontrolliert durch den Übergang ablassen. Ohne Gewicht eintragen.")] : [frei("False-Grip-Klimmzug an den Ringen", 3, 3, 3, "Bis die Ringe an der Brust sind. Ohne Gewicht eintragen.")]
+  if (t) {
+    const RAUM = " Den Muscle-up aus dem freien Hang gibt deine Decke nicht her: Dafür braucht es draußen eine Stange oder einen höheren Raum."
+    if (w.teil === 5) return [frei("Ring-Muscle-up an tiefen Ringen (mit Fußhilfe)", 4, 2, 2, TIEF + "Start im Kniestand, die Füße helfen nur so viel wie nötig. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen." + RAUM)]
+    return [frei("Ring-Muscle-up an tiefen Ringen", w.phase === 4 ? 3 : 4, 1, 2, TIEF + "Start im Kniestand oder Sitz aus dem False Grip, mit so wenig Fußhilfe wie möglich. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen." + RAUM)]
+  }
   if (w.teil === 5) return [frei("Ring-Muscle-up (mit Hilfe)", 4, 2, 2, "Mit Fußhilfe oder leichtem Absprung. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen.")]
   return [frei("Ring-Muscle-up", w.phase === 4 ? 3 : 4, 1, 2, "Strikt aus dem False-Grip-Hang, sonst mit so wenig Hilfe wie möglich. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen.")]
 }
 
 function ringstuetz(w: Woche): PlanUebung {
-  if (w.phase >= 3) return ue("dips_schlingentrainer", "Ring-Dips", saetzeIn(w, 3), 5, 8, { rir: 2, gruppe: "S", pause: 60, hinweis: "Ringe eng am Körper, oben nach außen drehen. Nur so tief, wie die Schulter es schmerzfrei mitmacht." })
-  return halten(undefined, "Ringstütz", saetzeIn(w, 3), steig(w, 20, 5, 30), { gruppe: "S", hinweis: w.teil === 1 ? "Arme gestreckt, Ringe ruhig am Körper." : "Arme gestreckt, Ringe oben leicht nach außen drehen." })
+  // Der Stütz selbst braucht wenig Höhe, wenn die Ringe tief hängen
+  const TIEF = passt(w, "dips_schlingentrainer") ? "" : " Ringe etwa auf Hüfthöhe hängen und die Knie anwinkeln, dann bleibt der Kopf unter der Decke."
+  if (w.phase >= 3) return ue("dips_schlingentrainer", "Ring-Dips", saetzeIn(w, 3), 5, 8, { rir: 2, gruppe: "S", pause: 60, hinweis: "Ringe eng am Körper, oben nach außen drehen. Nur so tief, wie die Schulter es schmerzfrei mitmacht." + TIEF })
+  return halten(undefined, "Ringstütz", saetzeIn(w, 3), steig(w, 20, 5, 30), { gruppe: "S", hinweis: (w.teil === 1 ? "Arme gestreckt, Ringe ruhig am Körper." : "Arme gestreckt, Ringe oben leicht nach außen drehen.") + TIEF })
 }
 
 // ---------- Sprünge (Montag eher hoch, Freitag eher weit, einbeinig und seitlich) ----------
@@ -306,7 +349,51 @@ function sprung(id: string, name: string, saetze: number, wdh: number, hinweis?:
   return ue(id, name, saetze, wdh, wdh, { gruppe: "P", pause: 60, rir: 3, hinweis })
 }
 
+/** Alle Katalogübungen einer Liste passen unter die Decke */
+const allePassen = (w: Woche, liste: PlanUebung[]) => liste.every((u) => !u.id || passt(w, u.id))
+
+const WEIT = "Weitsprung aus dem Stand"
+const EIN_VOR = "Einbeinsprung nach vorn mit Halten"
+const EIN_SEIT = "Einbeinsprung seitlich nach außen mit Halten"
+const SERIE_SEIT = "Seitliche Sprungserie"
+const SKATER = "Skater-Sprung mit Halten"
+
+/**
+ * Montag unter niedriger Decke: beidbeinig nach vorn statt nach oben, mit ähnlich vielen Sätzen und Bodenkontakten
+ * wie in der hohen Fassung. Reaktive Sprünge (kurze Kontakte) bleiben als Pogo-Sprünge und Sprungserien erhalten.
+ */
+function spruengeMontagFlach(w: Woche): PlanUebung[] {
+  const pogo = (s: number, n: number, h?: string) => sprung("pogo_spruenge", "Pogo-Sprünge", s, n, h)
+  if (leicht(w)) return [pogo(2, 10, LANDUNG), sprung("weitsprung", WEIT, 2, 3, "Nicht maximal, Landung zwei Sekunden halten.")]
+  if (w.teil === 1) return [pogo(je([2, 3, 3, 3, 3], w.i), je([10, 10, 10, 10, 12], w.i), "Kleine Amplitude, kurze Bodenkontakte. " + LANDUNG), sprung("weitsprung", WEIT, je([2, 2, 3, 3, 3], w.i), je([4, 4, 4, 5, 5], w.i), "Etwa 80 % deiner Weite, Landung zwei Sekunden halten, zurückgehen.")]
+  if (w.teil === 2) return [pogo(3, 12, LANDUNG), sprung("weitsprung", WEIT, 3, 5, "Landung zwei Sekunden halten, zurückgehen."), sprung("einbeinsprung_vor", EIN_VOR, w.i < 3 ? 2 : 3, 2, "2 je Bein, Landung zwei Sekunden halten.")]
+  if (w.phase === 2) return [pogo(2, 10, LANDUNG), sprung("seitliche_bounds", SERIE_SEIT, 3, 4, "Fortlaufend von Bein zu Bein, kurze Bodenkontakte."), sprung("weitsprung", WEIT, 2, 3, "Auf Weite, volle Pause, Landung stehen.")]
+  if (w.phase === 3) return [sprung("pogo_einbeinig", "Einbeinige Pogo-Sprünge", 2, 6, "6 je Bein, steifes Sprunggelenk, kurzer Bodenkontakt. Nur beschwerdefrei: Bei Sehnenschmerz über 3 von 10 am Folgetag beidbeinig bleiben."), sprung("weitsprung_serie", "Weitsprünge in Serie", 3, 3, "Drei Sprünge am Stück mit kurzem Bodenkontakt. Reicht die Länge des Raums nicht, zwei am Stück."), pogo(2, 10)]
+  return [sprung("weitsprung", WEIT, 4, 1, "Maximale Weite, volle Pause, Weite messen."), sprung("einbeinsprung_vor", EIN_VOR, 4, 1, "Je Satz 1 je Bein, auf Weite, Landung stehen."), pogo(2, 10)]
+}
+
+/** Freitag unter niedriger Decke: einbeinig und seitlich, Landen zuerst */
+function spruengeFreitagFlach(w: Woche): PlanUebung[] {
+  const snap = sprung("snap_down", "Snap-down", 2, 5, "Aus dem Zehenstand schnell in die Landeposition fallen, die Arme nur bis Kopfhöhe heben. " + LANDUNG)
+  if (leicht(w)) return [snap, sprung("skater", SKATER, 2, 4, "Abwechselnd, Landung zwei Sekunden halten.")]
+  if (w.teil === 1) return [snap, sprung("skater", SKATER, je([2, 3, 3, 3, 3], w.i), je([5, 5, 5, 5, 6], w.i), "Abwechselnd, Landung zwei Sekunden halten."), sprung("linienspruenge_seitlich", "Seitliche Linienhüpfer", je([1, 1, 2, 2, 2], w.i), je([10, 10, 8, 10, 10], w.i), "Flach und schnell über eine Linie.")]
+  if (w.teil === 2) return [snap, sprung("skater", SKATER, 3, 5, "Abwechselnd, Landung halten."), sprung("linienspruenge_seitlich", "Seitliche Linienhüpfer", 2, 10), sprung("weitsprung", WEIT, 2, 3, "Nicht maximal, Landung zwei Sekunden halten.")]
+  if (w.phase === 2) return [sprung("weitsprung", WEIT, 4, 3, "Landung halten."), sprung("einbeinsprung_vor", EIN_VOR, 3, 3), sprung("skater", SKATER, 2, 6)]
+  if (w.phase === 3) return [sprung("seitliche_bounds", SERIE_SEIT, 3, 5, "Fortlaufend von Bein zu Bein, kurze Bodenkontakte."), sprung("einbeinsprung_vor", EIN_VOR, 3, 3, "Auf Rasen oder Matte."), sprung("weitsprung", WEIT, 3, 3)]
+  return [sprung("weitsprung_serie", "Weitsprünge in Serie", 3, 3, "Drei Sprünge am Stück, Weite messen. Reicht die Länge des Raums nicht, zwei am Stück."), sprung("skater", SKATER, 2, 6), sprung("einbeinsprung_seitlich", EIN_SEIT, 3, 2, "2 je Bein, auf Weite, Landung stehen.")]
+}
+
 function spruengeMontag(w: Woche): PlanUebung[] {
+  const hoch = spruengeMontagHoch(w)
+  return allePassen(w, hoch) ? hoch : spruengeMontagFlach(w)
+}
+
+function spruengeFreitag(w: Woche): PlanUebung[] {
+  const hoch = spruengeFreitagHoch(w)
+  return allePassen(w, hoch) ? hoch : spruengeFreitagFlach(w)
+}
+
+function spruengeMontagHoch(w: Woche): PlanUebung[] {
   if (leicht(w)) return [sprung("pogo_spruenge", "Pogo-Sprünge", 2, 10, LANDUNG), sprung("box_sprung", "Sprung auf die Box", 2, 3, "Absteigen, nicht abspringen.")]
   if (w.teil === 1) return [sprung("pogo_spruenge", "Pogo-Sprünge", je([2, 3, 3, 3, 3], w.i), je([10, 10, 10, 10, 12], w.i), "Kleine Amplitude, kurze Bodenkontakte. " + LANDUNG), sprung("box_sprung", "Sprung auf die Box", je([2, 2, 3, 3, 3], w.i), je([4, 4, 4, 5, 5], w.i), "Mittlere Höhe, absteigen, nicht abspringen.")]
   if (w.teil === 2) return [sprung("pogo_spruenge", "Pogo-Sprünge", 3, 12, LANDUNG), sprung("box_sprung", "Sprung auf die Box", 3, 5, "Absteigen, nicht abspringen."), sprung("strecksprung", "Strecksprung", w.i < 3 ? 2 : 3, 4, "Landung zwei Sekunden halten.")]
@@ -315,7 +402,7 @@ function spruengeMontag(w: Woche): PlanUebung[] {
   return [sprung("box_sprung", "Sprung auf die Box", 4, 1, "Maximale Höhe, volle Pause, absteigen."), sprung("weitsprung", "Weitsprung aus dem Stand", 4, 1, "Auf Weite, Landung stehen."), sprung("pogo_spruenge", "Pogo-Sprünge", 2, 10)]
 }
 
-function spruengeFreitag(w: Woche): PlanUebung[] {
+function spruengeFreitagHoch(w: Woche): PlanUebung[] {
   if (leicht(w)) return [sprung("snap_down", "Snap-down", 2, 5, LANDUNG), sprung("squat_jump_pause", "Squat Jump aus der Hocke", 2, 4)]
   if (w.teil === 1) return [sprung("snap_down", "Snap-down", 2, 5, "Aus dem Zehenstand schnell in die Landeposition fallen. " + LANDUNG), sprung("squat_jump_pause", "Squat Jump aus der Hocke", je([2, 3, 3, 3, 3], w.i), je([5, 5, 5, 5, 6], w.i)), sprung("linienspruenge_seitlich", "Seitliche Linienhüpfer", je([1, 1, 2, 2, 2], w.i), je([10, 10, 8, 10, 10], w.i), "Flach und schnell über eine Linie.")]
   if (w.teil === 2) return [sprung("snap_down", "Snap-down", 2, 5, LANDUNG), sprung("squat_jump_pause", "Squat Jump aus der Hocke", 3, 5), sprung("linienspruenge_seitlich", "Seitliche Linienhüpfer", 2, 10), sprung("weitsprung", "Weitsprung aus dem Stand", 2, 3, "Nicht maximal, Landung zwei Sekunden halten.")]
@@ -461,7 +548,7 @@ const TITEL = ["A · Kniebeuge, Klimmzug, Sprünge", "B · Bankdrücken, Hüfte,
 
 function hinweisVon(w: Woche, tag: number): string | undefined {
   const teile: string[] = []
-  if (w.nr === 1 && tag === 0) teile.push("Woche 1 ist der Einstieg: bewusst leicht. Wer mag, hält Ausgangswerte im Fitness-Check fest (Weitsprung, Sprunghöhe, Taille).")
+  if (w.nr === 1 && tag === 0) teile.push("Woche 1 ist der Einstieg: bewusst leicht. Wer mag, hält Ausgangswerte im Fitness-Check fest (" + (passt(w, "strecksprung") ? "Weitsprung, Sprunghöhe, Taille" : "Weitsprung, Taille") + ").")
   if (w.art === "deload" && tag === 0) teile.push("Leichtere Woche: gleiches Gewicht, etwa halb so viele Sätze, mehr Reserve. Nichts nachholen. Fühlst du dich frisch und nichts zwickt, darfst du die Tage dieser Woche auch auslassen („Diesen Plantag auslassen“): Der Nutzen leichter Wochen ist Erfahrungswissen, nicht belegt.")
   if (quartalsende(w.nr) && tag === 0) teile.push("Quartalsende: TrainMe berechnet diese Woche deine Maxima neu, als Mittel der besten drei schweren Einheiten der letzten sechs Wochen. Die nächsten zwölf Wochen rechnen damit.")
   if (tag === 2) teile.push("Lauf heute Mittag (höchstens 40 Minuten, mindestens 6 Stunden vor dieser Einheit): " + laufB(w.nr) + ".")
@@ -469,11 +556,14 @@ function hinweisVon(w: Woche, tag: number): string | undefined {
   return teile.length ? teile.join(" ") : undefined
 }
 
-/** Alle Tage des Jahresplans, nummeriert ab ab + 1 (fünf je Woche, Montag bis Freitag) */
-export function jahresplanTage(ab = 0): PlanTag[] {
+/**
+ * Alle Tage des Jahresplans, nummeriert ab ab + 1 (fünf je Woche, Montag bis Freitag). decke: niedrigste Decke der
+ * Trainingsorte in cm; ohne Angabe der Plan ohne Einschränkung.
+ */
+export function jahresplanTage(ab = 0, decke?: number): PlanTag[] {
   const aus: PlanTag[] = []
   for (let nr = 1; nr <= JAHRESPLAN_WOCHEN; nr++) {
-    const w = wocheVon(nr)
+    const w: Woche = { ...wocheVon(nr), decke }
     const tage = [tagA(w), tagB(w), tagC(w), tagD(w), tagE(w)]
     tage.forEach((uebungen, t) => {
       const tag: PlanTag = { nr: ab + aus.length + 1, titel: TITEL[t], woche: nr, abschnitt: abschnittVon(w), uebungen }
@@ -483,6 +573,65 @@ export function jahresplanTage(ab = 0): PlanTag[] {
     })
   }
   return aus
+}
+
+/** Fassung des Plans; steigt, wenn sich Inhalte ändern, die laufende Pläne übernehmen sollen */
+export const JAHRESPLAN_FASSUNG = 2
+
+/**
+ * Niedrigste Decke der Orte, an denen laut Wochenplan trainiert wird (sonst die des ersten Orts). Der Plan läuft
+ * fortlaufend und kann auf jeden Trainingstag fallen, deshalb zählt der niedrigste Raum.
+ */
+export function planDecke(d: Pick<Daten, "profil">): number | undefined {
+  const p = d.profil
+  if (!p || !p.orte?.length) return undefined
+  const genutzt = (p.woche || []).filter((t) => t.art === "training").map((t) => p.orte[t.ort ?? 0])
+  const orte = (genutzt.some((o) => !!o) ? genutzt : [p.orte[0]]).filter((o) => !!o)
+  const hoehen = orte.map((o) => o.deckenhoehe_cm).filter((x) => x > 0)
+  return hoehen.length ? Math.min(...hoehen) : undefined
+}
+
+/** Stelle in plan.tage, an der die 52 Wochen beginnen; -1, wenn sie nicht vollständig drin stehen */
+function jahresplanBeginn(tage: PlanTag[]): number {
+  const n = JAHRESPLAN_WOCHEN * TITEL.length
+  for (let i = 0; i + n <= tage.length; i++) {
+    const a = tage[i]
+    const z = tage[i + n - 1]
+    if (a.woche === 1 && a.titel === TITEL[0] && z.woche === JAHRESPLAN_WOCHEN && z.titel === TITEL[TITEL.length - 1] && z.nr - a.nr === n - 1) return i
+  }
+  return -1
+}
+
+/** Läuft ein Jahresplan, dessen offene Tage nicht zu dieser Fassung oder zur Deckenhöhe passen? */
+export function jahresplanVeraltet(d: Pick<Daten, "profil" | "eigenerPlan">): boolean {
+  const plan = d.eigenerPlan
+  return !!plan && plan.quelle === "jahresplan" && !(plan.fassung === JAHRESPLAN_FASSUNG && plan.decke_cm === planDecke(d))
+}
+
+/**
+ * Laufenden Jahresplan auf den Stand dieser Fassung und der Deckenhöhe bringen: Offene Tage werden neu erzeugt,
+ * erledigte Tage, Protokoll und Maxima bleiben. Gibt zurück, wie viele offene Tage sich geändert haben.
+ */
+export function jahresplanAnpassen(d: Daten): number {
+  const plan = d.eigenerPlan
+  if (!plan || !jahresplanVeraltet(d)) return 0
+  const decke = planDecke(d)
+  const i = jahresplanBeginn(plan.tage)
+  let anders = 0
+  if (i >= 0) {
+    const ab = letzterPlanTag(d)
+    const neu = jahresplanTage(plan.tage[i].nr - 1, decke)
+    plan.tage = plan.tage.map((t, k) => {
+      const n = neu[k - i]
+      if (!n || n.nr !== t.nr || t.nr <= ab) return t
+      if (JSON.stringify(n) !== JSON.stringify(t)) anders++
+      return n
+    })
+  }
+  plan.fassung = JAHRESPLAN_FASSUNG
+  if (decke === undefined) delete plan.decke_cm
+  else plan.decke_cm = decke
+  return anders
 }
 
 /** Offene Tage des Jahresplans im Plan */
@@ -541,7 +690,9 @@ export function jahresplanStarten(d: Daten, heute: string): number {
   const ab = letzterPlanTag(d)
   const alt = d.eigenerPlan?.tage ?? []
   const bleibt = alt.filter((t) => t.nr <= ab)
-  d.eigenerPlan = { name: JAHRESPLAN, quelle: "jahresplan", start: heute, tage: [...bleibt, ...jahresplanTage(ab)] }
+  const decke = planDecke(d)
+  d.eigenerPlan = { name: JAHRESPLAN, quelle: "jahresplan", start: heute, tage: [...bleibt, ...jahresplanTage(ab, decke)], fassung: JAHRESPLAN_FASSUNG }
+  if (decke !== undefined) d.eigenerPlan.decke_cm = decke
   // Anpassungen einzelner Tage gehörten zu den alten Tagen mit denselben Nummern
   if (d.tagplan) for (const k of Object.keys(d.tagplan)) if (Number(k) > ab) delete d.tagplan[k]
   if (d.profil) {
