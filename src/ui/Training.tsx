@@ -42,6 +42,8 @@ import { bestwert } from "../logik/spiel"
 import { Scheiben } from "./Scheiben"
 import { alsPuffer, taste, zahlAus, Zahlenfeld, type Eingabestand } from "./Zahlenfeld"
 import { useWachHalten } from "./wachHalten"
+import KiChat from "./KiChat"
+import { trainingsKontext } from "../logik/kiChat"
 
 type Eingabe = Satz & { fertig: boolean }
 /** ort: Kennung des Orts (Name, Geräte, Gewichte), für den die Vorgaben gerechnet wurden */
@@ -897,7 +899,12 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
   }
 
   return (
-    <Seite titel={einheit.titel} untertitel={datumText(einheit.datum) + " · " + ort.name + " · etwa " + einheit.minuten + " min"} zurueck={{ text: "Zurück", onClick: props.zurueck }} rechts={<span className="satzzaehler">{erledigt}/{gesamt}</span>}
+    <Seite titel={einheit.titel} untertitel={datumText(einheit.datum) + " · " + ort.name + " · etwa " + einheit.minuten + " min"} zurueck={{ text: "Zurück", onClick: props.zurueck }} rechts={
+        <span className="navrechts">
+          <KiChat tag={einheit.datum} kontext={() => trainingsKontext({ datum: einheit.datum, einheit: einheit.titel, plaetze, saetze, aktiv: aktiveUebung, version: __VERSION__ })} />
+          <span className="satzzaehler">{erledigt}/{gesamt}</span>
+        </span>
+      }
       leiste={
         <div className="pbalken dick" role="progressbar" aria-valuenow={erledigt} aria-valuemax={gesamt}>
           <div style={{ width: (gesamt ? (erledigt / gesamt) * 100 : 0) + "%" }} />

@@ -92,11 +92,11 @@ const adresseNormal = (a: string) => {
   return /^https?:\/\//i.test(s) ? s : "https://" + s
 }
 
-async function http(methode: string, url: string, kopf: Record<string, string>, koerper?: unknown): Promise<{ status: number; daten: unknown }> {
+async function http(methode: string, url: string, kopf: Record<string, string>, koerper?: unknown, lesenMs = 30000): Promise<{ status: number; daten: unknown }> {
   try {
     if (Capacitor.isNativePlatform()) {
       // Natives HTTP: Home Assistant schickt keine Freigabe für fremde Seiten (CORS)
-      const r = await CapacitorHttp.request({ url, method: methode, headers: { "Content-Type": "application/json", ...kopf }, data: koerper, connectTimeout: 15000, readTimeout: 30000, responseType: "json" })
+      const r = await CapacitorHttp.request({ url, method: methode, headers: { "Content-Type": "application/json", ...kopf }, data: koerper, connectTimeout: 15000, readTimeout: lesenMs, responseType: "json" })
       return { status: r.status, daten: typeof r.data === "string" ? JSON.parse(r.data || "null") : r.data }
     }
     const r = await fetch(url, { method: methode, headers: { "Content-Type": "application/json", ...kopf }, body: koerper === undefined ? undefined : JSON.stringify(koerper) })
@@ -119,7 +119,9 @@ export const anfrage: Anfrage = async (methode, pfad, koerper) => {
   }
   const k = kopplung()
   if (!k) return { status: 0, daten: null }
-  return http(methode, k.adresse + "/api/lebenswelt_fit/" + pfad.replace(/^\/api\/lebenswelt\//, ""), { Authorization: "Bearer " + k.schluessel }, koerper)
+  // Der KI-Chat wartet auf Claude (Weiterleitung bis 90 s), alles andere antwortet sofort
+  const lesenMs = /^\/api\/lebenswelt\/trainme\/chat$/.test(pfad) ? 95000 : 30000
+  return http(methode, k.adresse + "/api/lebenswelt_fit/" + pfad.replace(/^\/api\/lebenswelt\//, ""), { Authorization: "Bearer " + k.schluessel }, koerper, lesenMs)
 }
 
 /** Mit Adresse und Code aus der Lebenswelt koppeln. Wirft mit lesbarer Meldung. */

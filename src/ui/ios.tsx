@@ -23,6 +23,7 @@ const PFADE: Record<string, string> = {
   fortschritt: "M4 19h16M6 16l4-5 3 3 5-7",
   profil: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0",
   info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7.5v.5",
+  chat: "M4 5h16v11H10.5L6 19.5V16H4zM8 9.5h8M8 12.5h5",
   zurueck: "M15 5l-7 7 7 7",
   weiter: "M9 5l7 7-7 7",
   unten: "M5 9l7 7 7-7",

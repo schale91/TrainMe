@@ -1,0 +1,116 @@
+// KI-Chat im Training (nur mit Lebenswelt, nur für den Inhaber): Die App schickt ihre Nachricht mit einer kurzen Lage
+// (heutiger Plan, aktuelle Übung, schon eingetragene Sätze) an die Datenbank der Lebenswelt; die fragt Claude und
+// sammelt Wünsche, die abends gesichtet werden. Hier nur die reinen Teile, die Anzeige steckt in ui/KiChat.tsx.
+
+import type { Anfrage } from "./abgleich"
+import type { Platz, Satz } from "./typen"
+
+export interface ChatNachricht {
+  rolle: "ich" | "claude"
+  text: string
+  zeit: number
+  /** Zahl der Wünsche, die Claude aus dieser Nachricht notiert hat */
+  wuensche?: number
+}
+
+export interface ChatWunsch {
+  id: string
+  art: "app" | "plan" | "fehler" | "frage" | "sonstiges"
+  titel: string
+  beschreibung: string
+  tag: string
+  zeit: number
+  stand: "offen" | "erledigt" | "abgelehnt"
+  antwort: string
+}
+
+export interface ChatStand {
+  verfuegbar: boolean
+  eingerichtet: boolean
+  nachrichten: ChatNachricht[]
+  wuensche: ChatWunsch[]
+}
+
+export interface ChatKontext {
+  datum: string
+  uhrzeit?: string
+  version?: string
+  seite?: string
+  einheit?: string
+  uebung?: string
+  satz?: string
+  plan?: string
+  eingetragen?: string
+}
+
+const zahl = (x: number) => String(Math.round(x * 10) / 10).replace(".", ",")
+
+function lastText(p: Platz, last: number | null): string {
+  if (last === null || last === undefined) return ""
+  const b = p.uebung.belastung
+  if (b === "zeit") return zahl(last) + " s"
+  if (b === "distanz") return zahl(last) + " m"
+  return zahl(last) + " kg"
+}
+
+/** Vorgabe einer Übung als eine Zeile, z. B. „Kniebeuge: 3 × 5 bis 6, 110 kg, RIR 3, Pause 180 s“. */
+export function vorgabeZeile(p: Platz): string {
+  const v = p.vorgabe
+  const wdh = v.wdh_von === v.wdh_bis ? String(v.wdh_von) : v.wdh_von + " bis " + v.wdh_bis
+  const teile = [v.saetze + " × " + wdh, lastText(p, v.last), "RIR " + v.rir, v.pause_s ? "Pause " + v.pause_s + " s" : ""].filter(Boolean)
+  return p.uebung.name + ": " + teile.join(", ")
+}
+
+function satzText(p: Platz, s: Satz): string {
+  const l = lastText(p, s.last)
+  const wdh = s.sekunden ? s.sekunden + " s" : s.wdh + " Wdh"
+  return (l ? l + " × " : "") + wdh + " RIR " + s.rir
+}
+
+/**
+ * Lage für den Chat aus dem laufenden Training: Plan, aktuelle Übung mit Satznummer und was schon abgehakt ist.
+ * aktiv: Index der Übung, die gerade dran ist (-1: alles erledigt).
+ */
+export function trainingsKontext(a: { datum: string; einheit: string; plaetze: Platz[]; saetze: (Satz & { fertig: boolean })[][]; aktiv: number; jetzt?: Date; version?: string }): ChatKontext {
+  const jetzt = a.jetzt ?? new Date()
+  const k: ChatKontext = {
+    datum: a.datum,
+    uhrzeit: String(jetzt.getHours()).padStart(2, "0") + ":" + String(jetzt.getMinutes()).padStart(2, "0"),
+    version: a.version,
+    seite: "Training",
+    einheit: a.einheit,
+    plan: a.plaetze.map((p, i) => i + 1 + ". " + vorgabeZeile(p)).join("\n"),
+  }
+  const p = a.plaetze[a.aktiv]
+  if (p) {
+    const ss = a.saetze[a.aktiv] || []
+    k.uebung = p.uebung.name
+    k.satz = Math.min(ss.length, ss.filter((s) => s.fertig).length + 1) + " von " + ss.length
+  } else k.uebung = "alles erledigt"
+  const fertig = a.plaetze
+    .map((p, i) => ({ p, ss: (a.saetze[i] || []).filter((s) => s.fertig) }))
+    .filter((x) => x.ss.length)
+    .map((x) => x.p.uebung.name + ": " + x.ss.map((s) => satzText(x.p, s)).join("; "))
+  if (fertig.length) k.eingetragen = fertig.join("\n")
+  return k
+}
+
+/** Stand des Chats für einen Tag. null: keine Verbindung oder Chat nicht vorhanden (ältere Lebenswelt). */
+export async function chatLaden(anfrage: Anfrage, tag: string): Promise<ChatStand | null> {
+  const r = await anfrage("GET", "/api/lebenswelt/trainme/chat?tag=" + encodeURIComponent(tag))
+  if (r.status !== 200 || !r.daten || typeof r.daten !== "object") return null
+  const d = r.daten as Partial<ChatStand>
+  return { verfuegbar: Boolean(d.verfuegbar), eingerichtet: Boolean(d.eingerichtet), nachrichten: Array.isArray(d.nachrichten) ? d.nachrichten : [], wuensche: Array.isArray(d.wuensche) ? d.wuensche : [] }
+}
+
+/** Nachricht senden. Gibt die Nachrichten des Tages und neue Wünsche zurück oder wirft mit lesbarem Satz. */
+export async function chatSenden(anfrage: Anfrage, tag: string, text: string, kontext: ChatKontext): Promise<{ nachrichten: ChatNachricht[]; wuensche: ChatWunsch[] }> {
+  const r = await anfrage("POST", "/api/lebenswelt/trainme/chat", { tag, text, kontext })
+  const d = (r.daten || {}) as { nachrichten?: ChatNachricht[]; wuensche?: ChatWunsch[]; fehler?: string }
+  if (r.status === 0) throw new Error("Keine Verbindung zur Lebenswelt. Bitte gleich noch einmal versuchen.")
+  if (r.status !== 200 || !Array.isArray(d.nachrichten)) throw new Error(d.fehler || "Der Chat hat nicht geantwortet (HTTP " + r.status + ").")
+  return { nachrichten: d.nachrichten, wuensche: Array.isArray(d.wuensche) ? d.wuensche : [] }
+}
+
+export const ART_NAME: Record<ChatWunsch["art"], string> = { app: "App", plan: "Plan", fehler: "Fehler", frage: "Frage", sonstiges: "Sonstiges" }
+export const STAND_NAME: Record<ChatWunsch["stand"], string> = { offen: "offen", erledigt: "erledigt", abgelehnt: "nicht umgesetzt" }
