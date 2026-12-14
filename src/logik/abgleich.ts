@@ -123,9 +123,11 @@ export function zusammensetzen(stamm: Record<string, unknown>, tage: Record<stri
 export function tagZusammen(alt: TagEintrag | null, neu: TagEintrag): TagEintrag {
   if (!alt) return neu
   const [vorn, hinten] = neu.zeit >= alt.zeit ? [neu, alt] : [alt, neu]
+  // Alles vom neueren Stand bleibt, auch dieselbe Übung zweimal am Tag (Kniebeuge schwer und leichter); vom älteren
+  // kommt nur dazu, was der neuere unter diesem Schlüssel gar nicht hat. Gleiche Regel wie in der Lebenswelt (trainme.js).
   const vereine = <T,>(a: T[], b: T[], k: (x: T) => string) => {
-    const da = new Set<string>()
-    return a.concat(b).filter((x) => (da.has(k(x)) ? false : (da.add(k(x)), true)))
+    const vorne = new Set(a.map(k))
+    return a.concat(b.filter((x) => !vorne.has(k(x))))
   }
   return {
     tag: neu.tag,

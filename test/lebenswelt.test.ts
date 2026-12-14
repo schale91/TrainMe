@@ -455,3 +455,17 @@ describe("Ort geändert, Einheit schon offen", () => {
     expect(d.einstufung).toEqual({ kraft: "2026-10-26", mobil: "2026-10-26" })
   })
 })
+
+describe("Tage zusammenführen: dieselbe Übung zweimal am Tag", () => {
+  it("beide Einträge des neueren Stands bleiben, nichts verdoppelt sich", () => {
+    const schwer: Protokoll = { uebung: "kniebeuge_lh", datum: "2026-12-14", saetze: [{ last: 110, wdh: 5, rir: 3 }] } as Protokoll
+    const leicht: Protokoll = { uebung: "kniebeuge_lh", datum: "2026-12-14", saetze: [{ last: 100, wdh: 8, rir: 3 }] } as Protokoll
+    const neu: TagEintrag = { tag: "2026-12-14", zeit: 2, protokoll: [schwer, leicht], erledigt: [] }
+    const alt: TagEintrag = { tag: "2026-12-14", zeit: 1, protokoll: [schwer], erledigt: [] }
+    const z = tagZusammen(alt, neu)
+    expect(z.protokoll).toHaveLength(2)
+    expect(tagZusammen(z, { ...neu, zeit: 3 }).protokoll).toHaveLength(2)
+    // älterer Stand vom anderen Gerät mit beiden, neuerer ohne die Übung: beide kommen dazu
+    expect(tagZusammen({ ...neu, zeit: 1 }, { tag: "2026-12-14", zeit: 5, protokoll: [], erledigt: [] }).protokoll).toHaveLength(2)
+  })
+})

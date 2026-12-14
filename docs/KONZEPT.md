@@ -260,6 +260,10 @@ Das fotorealistische Modell ist lizenziert und liegt deshalb nicht im öffentlic
 
 Nach jedem abgehakten Satz läuft die Pause. In der Android-App übernimmt ein Vordergrunddienst: Restzeit in der Benachrichtigung (auch auf dem Sperrbildschirm) und, wenn erlaubt, als verschiebbare Uhr über allen anderen Apps. Am Ende klingelt und vibriert es.
 
+## 7a. Chat mit Claude im Training (ab 0.50)
+
+Nur mit Lebenswelt und nur für den Inhaber: oben rechts im Training ein Sprechblasen-Knopf. Die Nachricht geht mit einer kurzen Lage (Datum, Uhrzeit, Einheit, Plan des Tages, aktuelle Übung mit Satz, schon abgehakte Sätze) an die Datenbank der Lebenswelt, die Claude fragt; der API-Schlüssel liegt nur dort. Der Chat beantwortet Fragen und notiert Wünsche (App, Plan, Fehler, Frage). Er ändert selbst nichts. Wünsche werden abends von Claude Code gesichtet, Planwünsche erst nach Prüfung der Belege (siehe CLAUDE.md, „Trainingsplan: erst prüfen, dann bauen“); Stand und Antwort erscheinen unter „Deine Wünsche“ im Chat. Ohne Lebenswelt, in der Fitness-Welt und bei älteren Lebenswelt-Versionen gibt es den Knopf nicht.
+
 ## 8. Dein Weg und 1-%-Methode
 
 - Der Jahresplan erscheint als Zeitleiste: Start, Einstufung, jeder Block mit Phase, Kontrolltests in der Entlastungswoche vor einem Phasenwechsel und der Saisonstart. Geschafftes ist abgehakt, der laufende Block zeigt Wochen (1 bis 4 und Entlastung), Einheiten im Block, Bestwerte und die Tage bis zur nächsten Phase.
