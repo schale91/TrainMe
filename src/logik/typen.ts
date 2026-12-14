@@ -419,6 +419,10 @@ export interface EigenerPlan {
   start: string
   /** Nach dem letzten Tag wieder von vorn (z. B. ein Physio-Plan) */
   wiederholen?: boolean
+  /** Ganzjahresplan: Fassung des Generators, mit der die offenen Tage erzeugt wurden */
+  fassung?: number
+  /** Ganzjahresplan: Deckenhöhe, für die die offenen Tage erzeugt wurden */
+  decke_cm?: number
 }
 
 export type RehaBild = "huefte_arthrose" | "huefte_tep" | "huefte_seitlich" | "huefte_leiste" | "knie_arthrose" | "knie_tep" | "ruecken"

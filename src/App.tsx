@@ -1,10 +1,10 @@
 // Rahmen der App: Daten laden und speichern, Tabs, Einrichtung beim ersten Start, Belohnung nach dem Training.
 
-import { Toaster } from "sonner"
+import { Toaster, toast } from "sonner"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { texteLaden, uebung } from "./daten/uebungen/index"
 import { tagAnpassen, tagZuruecksetzen } from "./logik/eigenerPlan"
-import { quartalsMaximum } from "./logik/ganzjahresplan"
+import { jahresplanAnpassen, jahresplanVeraltet, quartalsMaximum } from "./logik/ganzjahresplan"
 import { prozentMethode } from "./daten/fakten"
 import { heute } from "./logik/plan"
 import { hatSport } from "./logik/auswahl"
@@ -129,6 +129,17 @@ export default function App() {
   useEffect(() => {
     speichern(daten, typeof localStorage !== "undefined" ? localStorage : null, schluessel)
   }, [daten, schluessel])
+
+  // Laufender Ganzjahresplan: offene Tage an die Deckenhöhe der Trainingsorte und an neue Fassungen des Plans anpassen
+  // (beim Laden, nach dem Abgleich und wenn sich unter Profil, Orte die Deckenhöhe ändert)
+  useEffect(() => {
+    if (!jahresplanVeraltet(aktuell.current)) return
+    const neu = structuredClone(aktuell.current)
+    const anders = jahresplanAnpassen(neu)
+    aktuell.current = neu
+    setDatenRoh(neu)
+    if (anders) toast("Ganzjahresplan angepasst: " + anders + " offene Tage passen jetzt zu deiner Deckenhöhe.")
+  }, [daten.eigenerPlan, daten.profil?.orte, daten.profil?.woche])
 
   // Abgleich mit der Lebenswelt: beim Start, kurz nach jeder Änderung, jede Minute und beim Zurückkehren in die App
   const laeuft = useRef(false)

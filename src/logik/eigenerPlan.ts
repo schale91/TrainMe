@@ -241,7 +241,9 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
     // Satzzahl nur für diesen Tag geändert: gilt so, wie sie eingestellt wurde
     const eigeneSaetze = eigens?.saetze?.[String(i)]
     if (typeof eigeneSaetze === "number" && eigeneSaetze >= 1) pu = { ...pu, saetze: Math.min(10, Math.round(eigeneSaetze)) }
-    const u = planUebung(idVon(pu)) as Uebung
+    const roh = planUebung(idVon(pu)) as Uebung
+    // Freie Übung auf Zeit (z. B. Tuck Front Lever): in Sekunden erfassen, nicht mit Gewicht und Wiederholungen
+    const u: Uebung = pu.zeit && roh.id.startsWith(FREI) ? { ...roh, belastung: "zeit" } : roh
     const rolle = rolleVon(pu, i)
     const vorgabe = planVorgabe(daten, pu, u, u.id.startsWith(FREI) ? [] : lastenFuer(u), datum, rolle)
     if (amPlatz && pu0.hinweis) vorgabe.begruendung = (vorgabe.begruendung + " " + pu0.hinweis).trim()

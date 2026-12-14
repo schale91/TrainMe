@@ -95,12 +95,23 @@ Jede Entscheidung ist gegen Studien geprüft; wo die Belege dünn sind, steht es
 | Leichtere Woche am Ende jedes Teils: gleiches Gewicht, etwa halbe Satzzahl; darf ausgelassen werden | Nur Expertenkonsens (Bell 2023); eine ganze Woche Pause brachte nichts und kostete etwas Beinkraft (Coleman 2024); Last halten, Umfang senken (Spiering 2021) | dünn |
 | Phase 3: Kraft mit wenigen schweren Sätzen halten | Kraft bleibt mit deutlich weniger Umfang erhalten, solange die Last hoch bleibt (Spiering 2021) | mittel |
 | Klimmzüge viermal je Woche | Häufiger bringt nur mehr, weil mehr Umfang hineinpasst (Grgic 2018); kontrollierte Vergleiche von Klimmzug-Programmen fehlen | dünn |
+| Unter niedriger Decke Sprünge nach vorn und zur Seite statt nach oben | Horizontale Sprungprogramme verbessern die Sprunghöhe mindestens so gut wie vertikale und die Weite besser; beidbeinig und einbeinig gemischt wirkte am besten (Moran 2021, Meta-Analyse); eine neuere Meta-Analyse fand keinen klaren Unterschied zwischen beiden Richtungen (Huang 2024) | mittel |
+| Unter niedriger Decke Handstand im Winkel (Füße auf der Box) und Muscle-up an tief gehängten Ringen | Keine Studie. Hält Schulterkraft, Handgelenke und den Übergang vom Zug in den Stütz; das Gleichgewicht im freien Handstand trainiert es nicht | Ableitung |
 
 Die Hinweise an den Hauptübungen nennen, was sich gegenüber der Vorwoche ändert (mehr Gewicht, eine Wiederholung mehr,
 ein Satz mehr); sie werden aus dem Vergleich der beiden Wochen abgelesen. Das Maximum einer Hauptübung berechnet
 TrainMe beim Start und nach dem jeweiligen Tag der Wochen 13, 26, 39 und 52 (auch wenn der Tag ausgelassen wird).
 Dauerhaft getauschte Hauptübungen (zum Beispiel Kurzhanteln statt Langhantel) rechnen nicht in Prozent, sondern mit der
 Steigerung aus dem letzten Mal.
+
+Deckenhöhe (ab 0.48): Der Plan richtet sich nach dem niedrigsten Raum, in dem laut Wochenplan trainiert wird (Profil,
+Orte). Passt eine Übung laut Katalog (Raumhöhe je Übung) nicht darunter, kommt die flache Fassung: Montag beidbeinig nach
+vorn (Weitsprung, Sprungserien, Pogo-Sprünge), Freitag einbeinig und seitlich (Skater, Einbeinsprünge, seitliche
+Sprungserie), mit ähnlich vielen Sätzen wie in der hohen Fassung; der Kontrast zur Kniebeuge mit Weitsprüngen statt
+Boxsprüngen. Der gestreckte Handstand braucht etwa 2,50 m, darunter kommt der Handstand im Winkel. Den Muscle-up aus dem
+freien Hang setzt TrainMe ab 2,80 m an (eigene Schätzung), darunter an tief gehängten Ringen. Ein schon laufender
+Ganzjahresplan passt seine offenen Tage beim nächsten Öffnen an und wieder, wenn sich die Deckenhöhe ändert; erledigte
+Tage bleiben. Klimmzüge stehen im Katalog mit 2,50 m, bleiben aber im Plan: Wer eine Stange hat, hat sie in seinem Raum.
 
 ### Warum diese Übung?
 
@@ -288,6 +299,8 @@ Nach jedem abgehakten Satz läuft die Pause. In der Android-App übernimmt ein V
 - Hickmott LM et al. (2022): The Effect of Load and Volume Autoregulation on Muscular Strength and Hypertrophy: A Systematic Review and Meta-Analysis. *Sports Medicine – Open* 8, 9.
 - Travis SK et al. (2020): Tapering and Peaking Maximal Strength for Powerlifting Performance: A Review. *Sports* 8(9), 125.
 - Coleman M et al. (2024): Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations. *PeerJ* 12, e16777.
+- Moran J et al. (2021): Effects of Vertically and Horizontally Orientated Plyometric Training on Physical Performance: A Meta-analytical Comparison. *Sports Medicine* 51(1), 65–79.
+- Huang et al. (2024): Meta-Analyse zu horizontal und vertikal ausgerichtetem Sprungtraining. *PeerJ*, e18047 (https://peerj.com/articles/18047).
 - Spiering BA et al. (2021): Maintaining Physical Performance: The Minimal Dose of Exercise Needed to Preserve Endurance and Strength Over Time. *Journal of Strength and Conditioning Research* 35(5), 1449–1458.
 - Grgic J et al. (2018): Effect of Resistance Training Frequency on Gains in Muscular Strength: A Systematic Review and Meta-Analysis. *Sports Medicine* 48(5), 1207–1220.
 - Pelland JC et al. (2025): The Resistance Training Dose Response: Meta-Regressions Exploring the Effects of Weekly Volume and Frequency on Muscle Hypertrophy and Strength Gains. *Sports Medicine*.
