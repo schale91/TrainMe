@@ -4085,3 +4085,102 @@ h2,
   align-items: center;
   gap: 10px;
 }
+
+/* Automatischer Ablauf mit Timer (ui/Ablauf.tsx) */
+.ablaufknopf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.ablauf {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 14px);
+}
+.ablauf.pause,
+.ablauf.vorbereiten,
+.ablauf.seitenwechsel {
+  background: var(--flaeche);
+}
+.ablaufkopf {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ablaufkopf .pbalken {
+  flex: 1;
+  height: 6px;
+}
+.ablaufkern {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  min-height: 0;
+}
+.ablaufkern h2 {
+  font-family: var(--titelschrift);
+  font-size: 30px;
+  margin: 0;
+}
+.ablaufart {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--akzent);
+  font-weight: 700;
+}
+.ablauf.pause .ablaufart,
+.ablauf.seitenwechsel .ablaufart {
+  color: var(--gold);
+}
+.ablauftext {
+  color: var(--leise);
+  margin: 0 0 6px;
+}
+.ablaufzahl {
+  font-family: var(--titelschrift);
+  font-variant-numeric: tabular-nums;
+  font-size: min(32vw, 150px);
+  line-height: 1;
+  font-weight: 700;
+}
+.ablaufring {
+  width: 100%;
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.ablaufring div {
+  height: 100%;
+  background: var(--akzent);
+  transition: width 0.2s linear;
+}
+.ablauf.pause .ablaufring div,
+.ablauf.seitenwechsel .ablaufring div {
+  background: var(--gold);
+}
+.ablauffuss {
+  display: flex;
+  gap: 10px;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+}
+.ablauffuss .knopf {
+  flex: 1;
+  white-space: nowrap;
+}
