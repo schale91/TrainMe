@@ -1020,9 +1020,25 @@ class Buehne {
     box.getCenter(this.mitte)
     const gr = box.getSize(new THREE.Vector3())
     this.radius = Math.max(gr.x, gr.y, gr.z) / 2
+    // Für den Bildausschnitt ohne große Flächen (Wand, Tür): sie dürfen am Rand abgeschnitten sein
+    const eng = new THREE.Box3()
+    for (const u of proben) {
+      this.stelle(u * gesamt)
+      if (this.modell) this.modell.umriss(eng)
+      else this.koerper.umriss(eng)
+    }
+    for (const o of this.fest) {
+      if (!(o instanceof THREE.Mesh)) continue
+      const g = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3())
+      if (Math.max(g.x, g.y, g.z) < 1.3) eng.union(new THREE.Box3().setFromObject(o))
+    }
+    this.rahmen = eng.isEmpty() ? box.clone() : eng
+    this.rahmen.getCenter(this.mitte)
   }
 
   radius = 1
+  /** Umriss der ganzen Bewegung mit Geräten: die Kamera rahmt ihn genau (Wunsch des Inhabers: Figur füllt mehr vom Bild) */
+  rahmen: THREE.Box3 | null = null
 
   laenge(): number {
     let n = 0
@@ -1637,13 +1653,25 @@ class Buehne {
     const hoehe = THREE.MathUtils.clamp(Math.asin(r.y) + this.blick.hoehe, -0.05, 1.5)
     const dir = new THREE.Vector3(Math.cos(hoehe) * Math.sin(azi), Math.sin(hoehe), Math.cos(hoehe) * Math.cos(azi))
     const fov = rad(this.kamera.fov)
-    const noetig = (this.radius * 1.12) / Math.sin(fov / 2) / Math.min(1, seiten)
     this.kamera.aspect = seiten
     // Verschiebung quer zur Blickrichtung (rechts und oben im Bild)
     const rechts = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize()
     const oben = new THREE.Vector3().crossVectors(dir, rechts).normalize()
+    // Abstand so, dass alle Ecken des Umrisses mit etwas Rand ins Bild passen (statt einer Kugel um den Umriss)
+    let noetig = (this.radius * 1.12) / Math.sin(fov / 2) / Math.min(1, seiten)
+    if (this.rahmen) {
+      const tv = Math.tan(fov / 2), th = tv * seiten
+      const b = this.rahmen
+      let d = 0
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+        const c = new THREE.Vector3(x, y, z).sub(this.mitte)
+        const tiefe = c.dot(dir)
+        d = Math.max(d, tiefe + Math.abs(c.dot(rechts)) / th, tiefe + Math.abs(c.dot(oben)) / tv)
+      }
+      noetig = d * 1.16
+    }
     const ziel = this.mitte.clone().addScaledVector(rechts, this.blick.x).addScaledVector(oben, this.blick.y)
-    this.kamera.position.copy(ziel).addScaledVector(dir, Math.max(1.6, noetig) / this.blick.nah)
+    this.kamera.position.copy(ziel).addScaledVector(dir, Math.max(this.rahmen ? 0.9 : 1.6, noetig) / this.blick.nah)
     this.kamera.lookAt(ziel)
     this.kamera.updateProjectionMatrix()
   }

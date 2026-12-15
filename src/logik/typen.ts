@@ -548,6 +548,9 @@ export interface Protokoll {
   /** Übernommen, z. B. aus dem Kraftbuch; geschaetzt: Datum oder Wiederholungen nicht genau bekannt */
   quelle?: string
   geschaetzt?: boolean
+  /** Rückmeldung nach dem Training (logik/rueckmeldung.ts) und freiwillige Notiz zur Einheit */
+  gefuehl?: "leicht" | "passend" | "schwer" | "gut" | "kaum" | "unangenehm"
+  notiz?: string
 }
 
 export interface Erledigt {
