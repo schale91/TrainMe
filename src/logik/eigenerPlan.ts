@@ -148,6 +148,9 @@ function nurBand(u: Uebung, lasten: number[]): boolean {
  * Vorgabe für eine Planübung: Prozent vom Maximum, sonst aus dem letzten Mal bei der Ziel-Reserve, sonst offen.
  * lasten: verfügbare Gewichte am Ort (leer: frei eintragen).
  */
+/** „8“ statt „8 bis 8“ */
+const spanne = (pu: PlanUebung) => (pu.wdh_von === pu.wdh_bis ? String(pu.wdh_von) : pu.wdh_von + " bis " + pu.wdh_bis)
+
 export function planVorgabe(daten: Daten, pu: PlanUebung, u: Uebung, lasten: number[], datum: string, rolle: Rolle): Vorgabe {
   const rir = pu.rir ?? 2
   // Ältere Übernahmen haben für AMRAP 8 bis 12 gespeichert: bei hohem Prozentsatz unmöglich
@@ -160,12 +163,12 @@ export function planVorgabe(daten: Daten, pu: PlanUebung, u: Uebung, lasten: num
     v.modell = "zeit"
     v.last = mitte
     v.wdh_von = v.wdh_bis = 1
-    v.begruendung = "Vorgabe aus deinem Plan: " + (pu.wdh_text || pu.wdh_von + " bis " + pu.wdh_bis + " s") + "."
+    v.begruendung = "Vorgabe aus deinem Plan: " + (pu.wdh_text || spanne(pu) + " s") + "."
     return v
   }
   if (u.belastung !== "gewicht") {
     v.modell = "doppelt"
-    v.begruendung = "Vorgabe aus deinem Plan, Ziel " + (pu.wdh_text || pu.wdh_von + " bis " + pu.wdh_bis) + " Wiederholungen mit " + rir + " im Tank."
+    v.begruendung = "Vorgabe aus deinem Plan, Ziel " + (pu.wdh_text || spanne(pu)) + " Wiederholungen mit " + rir + " im Tank."
     return v
   }
   if (pu.prozent) {

@@ -135,10 +135,12 @@ export default function App() {
   useEffect(() => {
     if (!jahresplanVeraltet(aktuell.current)) return
     const neu = structuredClone(aktuell.current)
+    const deckeVorher = neu.eigenerPlan?.decke_cm
     const anders = jahresplanAnpassen(neu)
+    const deckeNeu = deckeVorher !== neu.eigenerPlan?.decke_cm
     aktuell.current = neu
     setDatenRoh(neu)
-    if (anders) toast("Ganzjahresplan angepasst: " + anders + " offene Tage passen jetzt zu deiner Deckenhöhe.")
+    if (anders) toast("Ganzjahresplan angepasst: " + anders + " offene Tage " + (deckeNeu ? "passen jetzt zu deiner Deckenhöhe." : "sind auf dem neuen Stand."))
   }, [daten.eigenerPlan, daten.profil?.orte, daten.profil?.woche])
 
   // Abgleich mit der Lebenswelt: beim Start, kurz nach jeder Änderung, jede Minute und beim Zurückkehren in die App

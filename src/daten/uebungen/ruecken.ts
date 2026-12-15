@@ -3588,4 +3588,140 @@ export const RUECKEN: UebungVoll[] = [
       sicherheit: "Bei Rücken- oder Schulterbeschwerden zuerst den Kettlebellschwung sicher beherrschen."
     }
   },
+  // ---------- Calisthenics-Skills aus dem Ganzjahresplan (Wunsch des Inhabers, 15.12.2026: Anleitung und Figur) ----------
+  {
+    id: "front_lever_tuck",
+    name: "Tuck Front Lever",
+    auch: ["Gehockte Waage", "Tuck Front Lever Hold", "Front Lever gehockt"],
+    muster: "rumpf",
+    art: "kraft",
+    muskeln: ["latissimus", "bauch"],
+    sekundaer: ["oberer_ruecken", "schulter_hinten", "unterarm", "hueftbeuger"],
+    geraete: [["klimmzugstange"], ["schlingentrainer"]],
+    belastung: "zeit",
+    hoehe_cm: 200,
+    gelenke: { schulter: 1, ellbogen: 1 },
+    stufe: 3,
+    info: {
+      kurz: "Haltekraft mit gestreckten Armen: Du hängst an Stange oder Ringen und hältst den Rücken waagerecht unter der Stange, die Knie dicht an der Brust. Die gehockte Fassung ist die erste Stufe auf dem Weg zum Front Lever und fordert vor allem Latissimus und Bauch.",
+      ausfuehrung: [
+        "Greif die Stange schulterbreit im Obergriff oder die Ringe im neutralen Griff und häng dich mit gestreckten Armen aus.",
+        "Zieh die Schulterblätter nach unten und spann den Bauch an, die Arme bleiben während der ganzen Übung gestreckt.",
+        "Zieh die Knie dicht zur Brust, so wird der Hebel kurz und die Übung leichter.",
+        "Drück die gestreckten Arme in Richtung Hüfte nach unten und kipp dabei den Oberkörper nach hinten, bis der Rücken waagerecht unter der Stange liegt.",
+        "Halte Hüfte und Schultern auf einer Höhe, der Blick geht nach oben zur Stange oder leicht nach vorn.",
+        "Halte die vorgegebene Zeit sauber und lass dich dann kontrolliert zurück in den Hang sinken."
+      ],
+      atmung: "Vor dem Hochkippen einatmen und den Bauch fest machen, im Halten flach und ruhig weiteratmen statt zu pressen.",
+      fehler: [
+        "Ellbogen beugen sich: Dann arbeitet der Bizeps statt des Latissimus. Lieber kürzer halten, aber mit gestreckten Armen.",
+        "Hüfte hängt tiefer als die Schultern: Knie noch dichter zur Brust und die Arme kräftiger zur Hüfte drücken.",
+        "Rücken rund wie eine Kugel: Die Brust leicht öffnen, so dass der Rücken flach wird.",
+        "Mit Schwung hineinwerfen: Langsam hochkippen, Schwung verdeckt fehlende Kraft und belastet die Schultern.",
+        "Schultern rutschen zu den Ohren: Schulterblätter vor dem Hochkippen nach unten ziehen."
+      ],
+      vorteile: [
+        "Kräftigt Latissimus und Rumpf in einer Haltung mit gestreckten Armen, die beim Klimmzug so nicht vorkommt.",
+        "Baut die Kraft für schwerere Stufen auf: Advanced Tuck, ein Bein gestreckt, gegrätscht und den vollen Front Lever.",
+        "Schult die Körperspannung von den Händen bis zu den Knien.",
+        "Braucht nur eine Stange oder Ringe."
+      ],
+      tipps: [
+        "Denk an „Arme in die Hosentaschen drücken“, dann arbeitet der Latissimus.",
+        "Mehrere kurze, saubere Halteversuche bringen mehr als ein langer, wackliger.",
+        "Hältst du 3 Sätze zu 10 bis 15 Sekunden sauber, öffne die Hüfte etwas: Das ist die nächste Stufe, der Advanced Tuck."
+      ],
+      varianten: "Leichter: Füße auf einer Box abstützen oder ein Band unter der Hüfte. Schwerer: Advanced Tuck mit flachem Rücken und offener Hüfte, dann ein Bein gestreckt.",
+      sicherheit: "Bei Schmerzen in Schulter oder Ellbogen abbrechen. Unter einer niedrigen Decke reichen Ringe auf Brusthöhe: Dann bleiben Kopf und Knie sicher unter der Decke."
+    }
+  },
+  {
+    id: "klimmzug_explosiv",
+    name: "Explosiver Klimmzug",
+    auch: ["Explosive Pull-Up", "High Pull-Up", "Schnellkraft-Klimmzug"],
+    muster: "ziehen_vertikal",
+    art: "kraft",
+    muskeln: ["latissimus", "oberer_ruecken"],
+    sekundaer: ["bizeps", "unterarm", "trapez", "schulter_hinten", "bauch"],
+    geraete: [["klimmzugstange"], ["schlingentrainer"]],
+    belastung: "wiederholungen",
+    hoehe_cm: 250,
+    gelenke: { schulter: 1, ellbogen: 1 },
+    stufe: 3,
+    schwerer: "klimmzug_gewicht",
+    info: {
+      kurz: "Ein Klimmzug, so schnell und so hoch wie möglich: Ziel ist die Brust auf Höhe der Stange. Wenige, frische Wiederholungen schulen die Kraft, die du für den Übergang beim Muscle-up brauchst.",
+      ausfuehrung: [
+        "Greif die Stange etwas breiter als schulterbreit im Obergriff und häng dich ruhig mit gestreckten Armen aus.",
+        "Zieh die Schulterblätter nach unten, spann Bauch und Gesäß an und halte die Beine geschlossen und still.",
+        "Zieh aus dem ruhigen Hang so schnell und kräftig wie möglich, die Ellbogen fahren nach unten und hinten zu den Rippen.",
+        "Zieh weiter, bis die Brust an oder nah an der Stange ist, nicht nur bis das Kinn darüber ist.",
+        "Lass dich in zwei bis drei Sekunden kontrolliert ab, bis die Arme wieder gestreckt sind.",
+        "Atme unten kurz durch und starte jede Wiederholung neu aus dem ruhigen Hang."
+      ],
+      atmung: "Unten einatmen und den Bauch fest machen, beim schnellen Hochziehen kräftig ausatmen, beim Ablassen wieder einatmen.",
+      fehler: [
+        "Schwung aus den Beinen: Das macht den Zug schneller, aber nicht kräftiger. Beine still halten.",
+        "Bis zum Versagen ziehen: Sobald eine Wiederholung langsamer wird, ist der Satz vorbei.",
+        "Fallenlassen nach oben: Die Absenkphase immer bremsen, das schützt Schultern und Ellbogen.",
+        "Kinn reckt sich über die Stange: Brust zur Stange führen, der Nacken bleibt lang."
+      ],
+      vorteile: [
+        "Schult schnelle Kraft im Zug, die Grundlage für Muscle-up und Brust-zur-Stange-Klimmzug.",
+        "Wenige Wiederholungen weit weg vom Versagen: viel Reiz bei wenig Ermüdung.",
+        "Trainiert Latissimus, oberen Rücken und Bizeps über den ganzen Bewegungsweg."
+      ],
+      tipps: [
+        "Jede Wiederholung soll so schnell sein wie die erste. Wird sie langsamer, beende den Satz.",
+        "Lange Pausen zwischen den Sätzen, damit jeder Zug frisch ist.",
+        "Denk an „Brust zur Stange“, dann ziehst du hoch genug."
+      ],
+      varianten: "Leichter: mit einem leichten Band. Schwerer: Brust-zur-Stange-Klimmzug, Hände kurz loslassen oder explosiv an den Ringen.",
+      sicherheit: "Unter einer niedrigen Decke vorher prüfen, wie viel Platz über dem Kopf bleibt. Reicht es nicht, an tief gehängten Ringen ziehen, bis die Ringe an der Brust sind. Bei Ellbogen- oder Schulterschmerzen auslassen."
+    }
+  },
+  {
+    id: "false_grip_hang",
+    name: "False-Grip-Hang",
+    auch: ["False Grip Hang", "Falscher Griff Hängen", "False-Grip-Hang an den Ringen", "False Grip an der Stange"],
+    muster: "griff",
+    art: "kraft",
+    muskeln: ["unterarm"],
+    sekundaer: ["latissimus", "oberer_ruecken", "bizeps"],
+    geraete: [["klimmzugstange"], ["schlingentrainer"]],
+    belastung: "zeit",
+    hoehe_cm: 200,
+    gelenke: { handgelenk: 1, schulter: 1 },
+    stufe: 2,
+    info: {
+      kurz: "Hängen mit dem Handgelenk über Ring oder Stange statt dahinter. Der False Grip ist der Griff für den Muscle-up: Er erlaubt den Übergang vom Zug in den Stütz, ohne nachzugreifen, und fordert Unterarm und Handgelenk. Ringe sind dafür am angenehmsten, an der Stange geht es auch, ist aber schwerer.",
+      ausfuehrung: [
+        "Stell eine Kiste oder einen Hocker unter die Stange oder häng die Ringe so tief, dass du mit den Füßen Gewicht abgeben kannst.",
+        "Leg Ring oder Stange tief in die Hand: Die Handwurzel liegt oben darauf, das Handgelenk ist darüber gebeugt, die Finger umschließen den Griff.",
+        "An den Ringen zeigen die Handflächen zueinander, an der Stange nach vorn. Die Ellbogen sind gestreckt.",
+        "Heb die Füße an oder nimm so viel Gewicht von den Füßen, wie die Vorgabe verlangt, ohne dass die Handgelenke aus dem Griff rutschen.",
+        "Zieh die Schulterblätter leicht nach unten, damit die Schultern aktiv sind und nicht durchhängen.",
+        "Halte die vorgegebene Zeit und stell die Füße dann wieder ab, bevor der Griff aufgeht."
+      ],
+      atmung: "Ruhig und gleichmäßig weiteratmen, nicht die Luft anhalten.",
+      fehler: [
+        "Ring oder Stange rutscht in die Finger: Dann ist es ein normaler Griff. Tiefer in die Handwurzel legen.",
+        "Handgelenk streckt sich: Das Handgelenk bleibt über dem Griff gebeugt, sonst geht der Vorteil für den Muscle-up verloren.",
+        "Schultern hängen passiv: Schulterblätter leicht nach unten ziehen.",
+        "Zu früh zu lange: Die Haut und die Handgelenke brauchen Zeit, lieber mit kurzen Sätzen anfangen."
+      ],
+      vorteile: [
+        "Gewöhnt Handgelenke und Unterarme an den Griff für den Ring-Muscle-up.",
+        "Kräftigt die Handgelenksbeuger und die Griffkraft.",
+        "Leicht zu steigern: weniger Fußhilfe, längere Zeit, später Klimmzüge im False Grip."
+      ],
+      tipps: [
+        "Kreide hilft, damit der Griff nicht verrutscht.",
+        "Erst mit den Füßen auf der Kiste üben, dann schrittweise mehr Gewicht in die Hände geben. Eine Sekunde frei ist am Anfang normal.",
+        "Ringe aus Holz sind angenehmer für die Haut als die Stange; die Griffe eines Schlingentrainers rutschen dafür zu leicht."
+      ],
+      varianten: "Leichter: mit den Füßen am Boden oder auf einer Box. Schwerer: freier Hang, dann Klimmzüge und Rudern im False Grip.",
+      sicherheit: "Druck auf der Handwurzel ist normal, stechender Schmerz im Handgelenk nicht: dann aufhören. Bei frischen Handgelenksbeschwerden auslassen."
+    }
+  },
 ]

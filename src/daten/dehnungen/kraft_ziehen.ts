@@ -92,6 +92,7 @@ export const KRAFT_ZIEHEN: Record<string, Dehnung> = {
   klimmzug_exzentrisch_betont: klimmzug(OBERGRIFF, 14, { ein: 1.4, aus: 4.5, texte: ["Hochziehen", "Sehr langsam ablassen (4 bis 5 s)"] }),
   klimmzug_l_sit: klimmzug(OBERGRIFF, 14, { texte: ["Beine waagerecht halten, hochziehen", "Ablassen, Beine bleiben vorn"] }, L_SITZ),
   klimmzug_band: klimmzug(OBERGRIFF, 14, { hilfsmittel: [STANGE, { art: "bandanker", von: "knie_l", anker: [0.05, 2.12, 0] }, { art: "bandanker", von: "knie_r", anker: [-0.05, 2.12, 0] }] }),
+  klimmzug_explosiv: klimmzug(OBERGRIFF, 14, { ein: 0.6, aus: 2.2, texte: ["Explosiv hochziehen, Brust zur Stange", "Kontrolliert ablassen"] }),
   klimmzug_negativ: folge("schraeg", [[oben(OBERGRIFF, 14), 1.0, "Oben (mit Sprung oder Stufe)"], [hang(OBERGRIFF, 14), 4.5, "Sehr langsam ablassen"], [hang(OBERGRIFF, 14), 0.8, "Absteigen"]], { hilfsmittel: [STANGE] }),
   klimmzug_exzentrisch_overload: folge("schraeg", [[oben(OBERGRIFF, 14), 1.0, "Oben (mit Sprung oder Box)"], [hang(OBERGRIFF, 14), 4.5, "Mit Zusatzgewicht sehr langsam ablassen"], [hang(OBERGRIFF, 14), 0.8, "Absteigen"]], { hilfsmittel: [STANGE] }),
   klimmzug_halten: halte("schraeg", hang(OBERGRIFF, 14), oben(OBERGRIFF, 14), { ein: 1.5, aus: 2, hilfsmittel: [STANGE] }),

@@ -214,6 +214,8 @@ export const hang = (w: Winkel = {}, kipp = 0, haende: ("l" | "r")[] = ["l", "r"
 }
 /** Ruhiges Hängen an der Stange (2,12 m): Knie leicht gebeugt, damit die Füße frei über dem Boden sind */
 const HANG: Haltung = hang({ ...B("knie", [30]), ...B("fuss", [-30, 0]) })
+/** Gehockt: Knie dicht an der Brust */
+const TUCK: Winkel = { ...B("huefte", [145, 6, 0]), ...B("knie", [150]), ...B("fuss", [-30, 0]) }
 /**
  * L-Sitz am Boden: Hände flach neben der Hüfte (Finger nach vorn), Arme gestreckt; oben schweben Gesäß und Fersen
  * knapp über dem Boden, die gestreckten Beine waagerecht. Unten sitzt die Figur mit gestreckten Beinen.
@@ -453,6 +455,8 @@ export const KRAFT_RUMPF: Record<string, Dehnung> = {
     aus: 1.5,
     hinweis: "Hände flach neben der Hüfte, Arme gestreckt, Gesäß und gestreckte Beine vom Boden heben.",
   }),
+  // Tuck Front Lever: aus dem gehockten Hang mit gestreckten Armen nach hinten kippen, bis der Rücken waagerecht liegt
+  front_lever_tuck: halte("seite", hang(TUCK), hang(TUCK, -86), { ein: 2, aus: 2, hinweis: "Arme gestreckt zur Hüfte drücken, Knie an der Brust, Rücken waagerecht unter der Stange.", hilfsmittel: [STANGE] }),
   l_sitz_haengend: halte("schraeg", HANG, hang({ ...B("huefte", [90, 4, 0]), ...B("knie", [2]) }, -6), { ein: 1.5, aus: 1.5, hinweis: "Im Hang die gestreckten Beine waagerecht halten.", hilfsmittel: [STANGE] }),
   knieheben_haengend: wdh("schraeg", HANG, hang({ ...B("huefte", [110, 4, 0]), ...B("knie", [110]) }, -8), 1.0, { aus: 1.6, texte: ["Knie zur Brust ziehen, nicht schwingen", "Langsam senken"], hilfsmittel: [STANGE] }),
   beinheben_haengend: wdh("schraeg", HANG, hang({ ...B("huefte", [110, 4, 0]), ...B("knie", [4]) }, -14), 1.4, { aus: 1.8, texte: ["Gestreckte Beine nach vorn oben heben", "Langsam senken"], hilfsmittel: [STANGE] }),
