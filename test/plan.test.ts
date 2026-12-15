@@ -140,7 +140,8 @@ describe("Golf-Fokus und Schwachstellen", () => {
   })
 
   it("Übungen bleiben innerhalb eines Blocks gleich und wechseln mit dem nächsten Block teilweise", () => {
-    const ids = (m: string) => wochenplan(profil, daten(profil), m).flatMap((e) => e.plaetze.map((p) => p.uebung.id))
+    // Dehnübungen ausgenommen: außerhalb der Schwachstellen wechseln sie täglich (Kern plus Wechsel, siehe KONZEPT 5)
+    const ids = (m: string) => wochenplan(profil, daten(profil), m).flatMap((e) => e.plaetze.filter((p) => p.rolle !== "mobil").map((p) => p.uebung.id))
     expect(ids(MONTAG)).toEqual(ids("2026-10-26"))
     const naechsterBlock = ids("2026-11-23")
     expect(naechsterBlock).not.toEqual(ids(MONTAG))

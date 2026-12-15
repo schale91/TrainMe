@@ -181,7 +181,12 @@ export function schwachstellen(daten: Daten): Muster[] {
 }
 
 /** Beste Übung für einen Platz. benutzt: in dieser Woche schon gewählt (für Abwechslung). */
-export function waehle(profil: Profil, ort: Ort, rolle: Rolle, muster: Muster, benutzt: Set<string>, schonBeiHeute: Set<string>, protokoll: Protokoll[], datum: string): Uebung | null {
+/**
+ * taeglich: Dehnübungen außerhalb des Kerns (Schwachstellen, Schwerpunkt der Mobility-Einheit) wechseln jeden Tag
+ * statt je Block. Grundlage: Beweglichkeit wächst dort, wo gedehnt wird (Konrad et al. 2024, Meta-Analyse); der feste
+ * Kern zeigt den Fortschritt, der Wechsel erreicht die übrigen Bereiche. Der Wechsel selbst ist eigene Ableitung.
+ */
+export function waehle(profil: Profil, ort: Ort, rolle: Rolle, muster: Muster, benutzt: Set<string>, schonBeiHeute: Set<string>, protokoll: Protokoll[], datum: string, taeglich = false): Uebung | null {
   const kandidaten = UEBUNGEN.filter((u) => u.muster === muster && erlaubt(profil, u) && passtAnOrt(u, ort) && !schonBeiHeute.has(u.id))
   if (!kandidaten.length) return null
   const geraet = (u: Uebung) => passendeGruppe(u, mitAlltag(ort.geraete))
@@ -191,7 +196,7 @@ export function waehle(profil: Profil, ort: Ort, rolle: Rolle, muster: Muster, b
     if (u.sport && u.sport.some((s) => hatSport(profil, s))) p += rolle === "haupt" ? 1 : 3
     if (hatSport(profil, "golf") && u.golf) p += rolle === "haupt" ? u.golf * 0.5 : u.golf * 1.5
     // Abwechslung je Block: innerhalb eines Blocks bleiben die Übungen gleich, damit Fortschritt messbar ist
-    p += streuung(u.id + "|" + blockNummer(profil, datum)) * 1.5
+    p += taeglich ? streuung(u.id + "|" + datum) * 3 : streuung(u.id + "|" + blockNummer(profil, datum)) * 1.5
     const g = geraet(u)
     const lastbar = u.belastung === "gewicht" && g && g.last && verfuegbar(g.last, ort.gewichte).length > 0
     if (lastbar && (rolle === "haupt" || rolle === "neben")) p += 3
@@ -204,7 +209,10 @@ export function waehle(profil: Profil, ort: Ort, rolle: Rolle, muster: Muster, b
     if (benutzt.has(u.id)) p -= 4
     // Körpergewicht: wer die leichte Variante ausgereizt hat, bekommt die schwerere
     if (u.schwerer && aufgestiegen(u, protokoll, datum)) p -= 5
-    if (verlaufVon(protokoll, u.id, datum).length) p += 1
+    const v = verlaufVon(protokoll, u.id, datum)
+    if (!taeglich && v.length) p += 1
+    // täglicher Wechsel: was in den letzten zwei Tagen dran war, lieber nicht schon wieder
+    if (taeglich && v.some((x) => Date.parse(datum + "T12:00:00Z") - Date.parse(x.datum + "T12:00:00Z") <= 2 * TAG)) p -= 3
     return p
   }
   let best = kandidaten[0]
@@ -360,7 +368,7 @@ function wochenplanOhneBausteine(grundprofil: Profil, daten: Daten, montag: stri
       let muster = pv.muster
       for (const m of [pv.muster, ...(ERSATZ[pv.muster] || [])]) {
         if (t.einschraenkung > 0 && BEIN_MUSTER.indexOf(m) >= 0 && pv.rolle === "haupt") continue
-        u = waehle(profil, ort, pv.rolle, m, benutzt, heuteBenutzt, daten.protokoll, datum)
+        u = waehle(profil, ort, pv.rolle, m, benutzt, heuteBenutzt, daten.protokoll, datum, pv.rolle === "mobil" && schwach.indexOf(m) < 0)
         if (u) {
           muster = m
           break
@@ -477,7 +485,14 @@ export function mobilitaetsEinheit(grundprofil: Profil, daten: Daten, datum: str
   const ort = profil.orte[oi]
   const woche = blockWoche(profil, datum)
   const schwach = schwachstellen(daten).filter((m) => m.startsWith("mobilitaet"))
-  const folge = schwerpunkt === "schwach" ? [...schwach, ...schwach, ...MOBIL_FOLGE.ganz] : MOBIL_FOLGE[schwerpunkt]
+  // Kern plus Wechsel: die ersten Bereiche (Schwachstellen beziehungsweise der Schwerpunkt) bleiben im Block gleich,
+  // die übrigen rücken jeden Tag eine Stelle weiter, damit auch bei kurzer Zeit andere Körperbereiche drankommen
+  const roh = schwerpunkt === "schwach" ? [...schwach, ...schwach, ...MOBIL_FOLGE.ganz] : MOBIL_FOLGE[schwerpunkt]
+  const kernZahl = schwerpunkt === "schwach" ? Math.min(3, schwach.length * 2) : 2
+  const tagNr = Math.floor(Date.parse(datum + "T12:00:00Z") / TAG)
+  const rest = roh.slice(kernZahl)
+  const versatz = rest.length ? tagNr % rest.length : 0
+  const folge = [...roh.slice(0, kernZahl), ...rest.slice(versatz), ...rest.slice(0, versatz)]
   const titel = "Mobility · " + (MOBIL_SCHWERPUNKTE.find((x) => x.id === schwerpunkt)?.name ?? "Ganzkörper")
   const benutzt = new Set<string>()
   const plaetze: Platz[] = []
@@ -487,10 +502,11 @@ export function mobilitaetsEinheit(grundprofil: Profil, daten: Daten, datum: str
   if (ort)
     for (let i = 0; i < folge.length * 2 && plaetze.length < 14; i++) {
       const muster = folge[i % folge.length]
+      const imKern = i % folge.length < kernZahl
       let u: Uebung | null = null
       let m = muster
       for (const x of [muster, ...(ERSATZ[muster] || [])]) {
-        u = waehle(profil, ort, "mobil", x, benutzt, benutzt, daten.protokoll, datum)
+        u = waehle(profil, ort, "mobil", x, benutzt, benutzt, daten.protokoll, datum, !imKern)
         if (u) {
           m = x
           break
