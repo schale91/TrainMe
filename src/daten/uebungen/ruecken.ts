@@ -3682,31 +3682,31 @@ export const RUECKEN: UebungVoll[] = [
   },
   {
     id: "false_grip_hang",
-    name: "False-Grip-Hang an den Ringen",
-    auch: ["False Grip Hang", "Falscher Griff Hängen", "Ringhang im False Grip"],
+    name: "False-Grip-Hang",
+    auch: ["False Grip Hang", "Falscher Griff Hängen", "False-Grip-Hang an den Ringen", "False Grip an der Stange"],
     muster: "griff",
     art: "kraft",
     muskeln: ["unterarm"],
     sekundaer: ["latissimus", "oberer_ruecken", "bizeps"],
-    geraete: [["schlingentrainer"]],
+    geraete: [["klimmzugstange"], ["schlingentrainer"]],
     belastung: "zeit",
     hoehe_cm: 200,
     gelenke: { handgelenk: 1, schulter: 1 },
     stufe: 2,
     info: {
-      kurz: "Hängen an den Ringen mit dem Handgelenk über dem Ring statt dahinter. Der False Grip ist der Griff für den Muscle-up an den Ringen: Er erlaubt den Übergang vom Zug in den Stütz, ohne nachzugreifen, und fordert Unterarm und Handgelenk.",
+      kurz: "Hängen mit dem Handgelenk über Ring oder Stange statt dahinter. Der False Grip ist der Griff für den Muscle-up: Er erlaubt den Übergang vom Zug in den Stütz, ohne nachzugreifen, und fordert Unterarm und Handgelenk. Ringe sind dafür am angenehmsten, an der Stange geht es auch, ist aber schwerer.",
       ausfuehrung: [
-        "Häng die Ringe so tief, dass du mit leicht gebeugten Knien und den Füßen am Boden darunter stehen kannst.",
-        "Leg den Ring tief in die Hand: Die Handwurzel liegt oben auf dem Ring, das Handgelenk ist über dem Ring gebeugt, die Finger umschließen ihn.",
-        "Die Handflächen zeigen zueinander, die Ellbogen sind gestreckt.",
+        "Stell eine Kiste oder einen Hocker unter die Stange oder häng die Ringe so tief, dass du mit den Füßen Gewicht abgeben kannst.",
+        "Leg Ring oder Stange tief in die Hand: Die Handwurzel liegt oben darauf, das Handgelenk ist darüber gebeugt, die Finger umschließen den Griff.",
+        "An den Ringen zeigen die Handflächen zueinander, an der Stange nach vorn. Die Ellbogen sind gestreckt.",
         "Heb die Füße an oder nimm so viel Gewicht von den Füßen, wie die Vorgabe verlangt, ohne dass die Handgelenke aus dem Griff rutschen.",
         "Zieh die Schulterblätter leicht nach unten, damit die Schultern aktiv sind und nicht durchhängen.",
         "Halte die vorgegebene Zeit und stell die Füße dann wieder ab, bevor der Griff aufgeht."
       ],
       atmung: "Ruhig und gleichmäßig weiteratmen, nicht die Luft anhalten.",
       fehler: [
-        "Ring rutscht in die Finger: Dann ist es ein normaler Griff. Ring tiefer in die Handwurzel legen.",
-        "Handgelenk streckt sich: Das Handgelenk bleibt über dem Ring gebeugt, sonst geht der Vorteil für den Muscle-up verloren.",
+        "Ring oder Stange rutscht in die Finger: Dann ist es ein normaler Griff. Tiefer in die Handwurzel legen.",
+        "Handgelenk streckt sich: Das Handgelenk bleibt über dem Griff gebeugt, sonst geht der Vorteil für den Muscle-up verloren.",
         "Schultern hängen passiv: Schulterblätter leicht nach unten ziehen.",
         "Zu früh zu lange: Die Haut und die Handgelenke brauchen Zeit, lieber mit kurzen Sätzen anfangen."
       ],
@@ -3716,9 +3716,9 @@ export const RUECKEN: UebungVoll[] = [
         "Leicht zu steigern: weniger Fußhilfe, längere Zeit, später Klimmzüge im False Grip."
       ],
       tipps: [
-        "Kreide hilft, damit der Ring nicht verrutscht.",
-        "Erst mit den Füßen am Boden üben, dann schrittweise mehr Gewicht in die Hände geben.",
-        "Ein weicher Ring aus Holz ist angenehmer für die Haut als Kunststoff."
+        "Kreide hilft, damit der Griff nicht verrutscht.",
+        "Erst mit den Füßen auf der Kiste üben, dann schrittweise mehr Gewicht in die Hände geben. Eine Sekunde frei ist am Anfang normal.",
+        "Ringe aus Holz sind angenehmer für die Haut als die Stange; die Griffe eines Schlingentrainers rutschen dafür zu leicht."
       ],
       varianten: "Leichter: mit den Füßen am Boden oder auf einer Box. Schwerer: freier Hang, dann Klimmzüge und Rudern im False Grip.",
       sicherheit: "Druck auf der Handwurzel ist normal, stechender Schmerz im Handgelenk nicht: dann aufhören. Bei frischen Handgelenksbeschwerden auslassen."

@@ -336,7 +336,7 @@ function muscleUp(w: Woche, donnerstag: boolean): PlanUebung[] {
   const t = tief(w)
   const DECKE = " Kommt der Kopf über der Stange der Decke nahe, an tief gehängten Ringen ziehen (Ringe zur Brust)."
   const TIEF = "Ringe etwa auf Brusthöhe hängen, damit der Kopf im Stütz unter der Decke bleibt. "
-  if (w.phase === 1) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, langsam vom Zug in den Stütz drehen. Ohne Gewicht eintragen."), hang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen. Ohne Gewicht eintragen." + (t ? DECKE : ""), "klimmzug_explosiv"), hang(2)]
+  if (w.phase === 1) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, langsam vom Zug in den Stütz drehen. Ohne Gewicht eintragen."), hang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen." + (t ? DECKE : ""), "klimmzug_explosiv"), hang(2)]
   if (w.teil === 3)
     return donnerstag
       ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, so wenig Beinhilfe wie möglich. Ohne Gewicht eintragen.")]

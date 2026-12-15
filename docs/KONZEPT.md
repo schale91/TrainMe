@@ -119,6 +119,8 @@ Unter etwa 2,30 m (ab 0.49) passen auch Weitsprung, Einbeinsprünge und Pogo-Spr
 Linienhüpfer, Skater und seitliche Sprungserie, und der Kontrast zur Kniebeuge nimmt Skater-Sprünge. Überkopfdrücken
 stehend und Trizeps über Kopf bleiben im Plan; unter niedriger Decke tauscht man sie dauerhaft gegen die Fassung im Sitzen.
 
+**Turnübungen mit Anleitung und Figur (ab 0.51, Wunsch des Inhabers vom 15.12.2026).** Tuck Front Lever, Explosiver Klimmzug und False-Grip-Hang liefen bis 0.50 als freie Übungen ohne Anleitung; der explosive Klimmzug fragte dadurch sogar nach einem Gewicht. Jetzt haben sie eigene Katalogeinträge (`front_lever_tuck`, `klimmzug_explosiv` als Körpergewichtsübung, `false_grip_hang` an Ringen oder Stange) und Figuren an der Stange. Laufende Pläne übernehmen das über Fassung 4 automatisch für die offenen Tage. Die Technikhinweise sind übliches Trainerwissen, keine Studienergebnisse. Die übrigen freien Übungen des Plans (Handstand im Winkel, Ringstütz, Muscle-up-Stufen, schwerere Front-Lever-Stufen) folgen.
+
 ### Warum diese Übung?
 
 Jeder Platz speichert die Gründe der Auswahl: Platz in der Vorlage, Ersatzmuster, Schwachstelle aus den Tests,
