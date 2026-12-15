@@ -43,6 +43,7 @@ import { Scheiben } from "./Scheiben"
 import { alsPuffer, taste, zahlAus, Zahlenfeld, type Eingabestand } from "./Zahlenfeld"
 import { useWachHalten } from "./wachHalten"
 import KiChat from "./KiChat"
+import { fehlendeRueckmeldung, gefuehleFuer, nurDehnen, type Gefuehl } from "../logik/rueckmeldung"
 import Ablauf from "./Ablauf"
 import { ablaufPlan, type AblaufSchritt } from "../logik/ablauf"
 import { trainingsKontext } from "../logik/kiChat"
@@ -52,7 +53,7 @@ type Eingabe = Satz & { fertig: boolean }
 /** Farben der Supersatz-Gruppen (A, B, C, …), gut unterscheidbar in hell und dunkel */
 const SUPER_FARBEN = ["#f2c94c", "#ff8a3d", "#18a999", "#e2479b", "#3d8bff"]
 
-type Entwurf = { schluessel: string; plaetze: Platz[]; saetze: Eingabe[][]; ort?: string; warm?: string[]; beginn?: number; geschaetzt?: number; angepasst?: string[]; budget?: number; entfernt?: Record<number, number>; aufraeumenAb?: number }
+type Entwurf = { schluessel: string; plaetze: Platz[]; saetze: Eingabe[][]; ort?: string; warm?: string[]; beginn?: number; geschaetzt?: number; angepasst?: string[]; budget?: number; entfernt?: Record<number, number>; aufraeumenAb?: number; gefuehl?: Record<number, Gefuehl | undefined>; notiz?: string; rueckFertig?: boolean }
 /** gemessene Zeit einer Einheit (Millisekunden) mit Zeitbudget und Schätzung in Minuten */
 export type TrainingsZeit = { beginn: number; ende: number; budget: number; geschaetzt: number; messung: { tempo?: number; wechsel?: number; abschluss_min?: number } }
 type Feld = "kg" | "wdh" | "sek" | "min"
@@ -183,12 +184,18 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
   // Zeitbudget: aus dem Wochenplan, vor dem Start bestätigen oder in 5-Minuten-Schritten ändern
   const [budget, setBudget] = useState<number>(() => gespeichert?.budget ?? zeitBudget(profil, einheit.datum, einheit.minuten))
   // Aufräumen am Ende: feste Minuten aus dem Profil statt gelernt
-  const aufrMin = profil.aufraeumen_min && profil.aufraeumen_min > 0 ? profil.aufraeumen_min : 0
+  // beim reinen Dehnen ist nichts wegzuräumen (Wunsch des Inhabers, 15.12.2026)
+  const aufrMin = profil.aufraeumen_min && profil.aufraeumen_min > 0 && !nurDehnen(plaetze) ? profil.aufraeumen_min : 0
   const gelernt = useMemo(() => {
     const l = gelerntAus(daten)
     return aufrMin ? { ...l, abschluss: aufrMin } : l
   }, [daten, aufrMin])
   const [aufraeumenAb, setAufraeumenAb] = useState<number | null>(gespeichert?.aufraeumenAb ?? null)
+  // Rückmeldung je Übung: Pflicht vor dem Aufräumen und Beenden
+  const [gefuehl, setGefuehl] = useState<Record<number, Gefuehl | undefined>>(gespeichert?.gefuehl || {})
+  const [notiz, setNotiz] = useState(gespeichert?.notiz || "")
+  const [rueckFertig, setRueckFertig] = useState(!!gespeichert?.rueckFertig)
+  const [rueckBlatt, setRueckBlatt] = useState(false)
   // Weggelassene Sätze je Übung, damit sie zurückkommen können, wenn wieder Zeit ist
   const [entfernt, setEntfernt] = useState<Record<number, number>>(gespeichert?.entfernt || {})
   useEffect(() => {
@@ -206,12 +213,12 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
 
   useEffect(() => {
     try {
-      entwurfSchreiben(localStorage, schluessel, { schluessel, plaetze, saetze, ort: kennung, warm, ...(beginn !== null ? { beginn } : {}), geschaetzt, angepasst, budget, entfernt, ...(aufraeumenAb !== null ? { aufraeumenAb } : {}) }, einheit.datum)
+      entwurfSchreiben(localStorage, schluessel, { schluessel, plaetze, saetze, ort: kennung, warm, ...(beginn !== null ? { beginn } : {}), geschaetzt, angepasst, budget, entfernt, ...(aufraeumenAb !== null ? { aufraeumenAb } : {}), gefuehl, notiz, rueckFertig }, einheit.datum)
     } catch {
       /* Speicher voll oder gesperrt */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schluessel, plaetze, saetze, kennung, warm, beginn, angepasst, budget, entfernt, aufraeumenAb])
+  }, [schluessel, plaetze, saetze, kennung, warm, beginn, angepasst, budget, entfernt, aufraeumenAb, gefuehl, notiz, rueckFertig])
 
   // Kurzmeldung über Sonner (oben, wegwischbar); der Zustand dient nur als Auslöser
   useEffect(() => {
@@ -628,6 +635,16 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
   }
   // Automatischer Ablauf mit Timer (logik/ablauf.ts): startet bei Bedarf das Training, hakt Sätze selbst ab
   const [ablauf, setAblauf] = useState<AblaufSchritt[] | null>(null)
+  // Tauschen aus der Timer-Ansicht: Ansicht ruht, danach geht es mit der neuen Übung weiter
+  const [ablaufTausch, setAblaufTausch] = useState(false)
+  const [ablaufNr, setAblaufNr] = useState(0)
+  useEffect(() => {
+    if (tausch !== null || !ablaufTausch) return
+    setAblaufTausch(false)
+    setAblauf(ablaufPlan(plaetze, saetze))
+    setAblaufNr((n) => n + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tausch, ablaufTausch])
   const ablaufStarten = () => {
     if (beginn === null) starten()
     pauseSetzen(null)
@@ -766,10 +783,24 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     setWechsel(null)
     void pauseStarten(t + aufrMin * 60000, "Aufräumen", "Danach Training beenden", profil.toene !== false)
   }
+  // Übungen mit mindestens einem fertigen Satz brauchen eine Rückmeldung
+  const mitSatz = saetze.map((ss) => ss.some((x) => x.fertig))
+  const rueckFehlt = fehlendeRueckmeldung(plaetze, mitSatz, gefuehl)
+  const rueckNoetig = beginn !== null && erledigt > 0 && (!rueckFertig || rueckFehlt.length > 0)
   useEffect(() => {
-    if (beginn !== null && aufrMin > 0 && alleFertig && aufraeumenAb === null) aufraeumenStarten()
+    if (beginn === null || !alleFertig) return
+    if (rueckNoetig) setRueckBlatt(true)
+    else if (aufrMin > 0 && aufraeumenAb === null) aufraeumenStarten()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alleFertig])
+  const rueckSpeichern = () => {
+    if (rueckFehlt.length) return
+    setRueckFertig(true)
+    setRueckBlatt(false)
+    if (beginn !== null && aufrMin > 0 && aufraeumenAb === null) aufraeumenStarten()
+    else if (journalOffen) setJournalBlatt(true)
+    else fertig(true)
+  }
   const zurueckZumTraining = () => {
     setAufraeumenAb(null)
     void pauseStoppen()
@@ -799,17 +830,21 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     }, "blatt")
   }, [aufraeumenAb, sperrNr])
   const beendenDruecken = () => {
+    if (rueckNoetig) return setRueckBlatt(true)
     if (beginn !== null && aufrMin > 0 && aufraeumenAb === null) return aufraeumenStarten()
     // Ohne Aufräumen kommt das Wochenjournal als Blatt vor dem Beenden
     if (journalOffen) return setJournalBlatt(true)
     fertig()
   }
-  const fertig = () => {
+  const fertig = (rueckGerade = false) => {
     if (aufrMin > 0 && aufraeumenAb !== null && aufrRest > 0) return
     if (journalOffen) return
+    if (rueckNoetig && !rueckGerade) return setRueckBlatt(true)
+    const n = notiz.trim().slice(0, 1000)
     const protokolle: Protokoll[] = plaetze
-      .map((p, i) => ({ datum: einheit.datum, uebung: p.uebung.id, saetze: saetze[i].filter((s) => s.fertig).map(({ fertig: _f, ...s }) => s), ...(p.uebung.id.startsWith(FREI) ? { name: p.uebung.name } : {}) }))
+      .map((p, i) => ({ datum: einheit.datum, uebung: p.uebung.id, saetze: saetze[i].filter((s) => s.fertig).map(({ fertig: _f, ...s }) => s), ...(p.uebung.id.startsWith(FREI) ? { name: p.uebung.name } : {}), ...(gefuehl[i] ? { gefuehl: gefuehl[i] } : {}) }))
       .filter((p) => p.saetze.length > 0)
+      .map((p, k) => (k === 0 && n ? { ...p, notiz: n } : p))
     try {
       entwurfLoeschen(localStorage, schluessel)
     } catch {
@@ -1493,7 +1528,21 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
       </button>
       {!vollstaendig && erledigt > 0 ? <p className="hinweistext klein mitte">Noch nicht jede Übung eingetragen. Abschließen geht trotzdem, fehlende Übungen zählen dann nicht für den Fortschritt.</p> : null}
 
-      {ablauf ? <Ablauf schritte={ablauf} plaetze={plaetze} geraet={(p) => lastGeraet(p.uebung, ort)} toene={profil.toene} fertig={ablaufHaken} schliessen={() => setAblauf(null)} /> : null}
+      {ablauf && tausch === null ? (
+        <Ablauf
+          key={ablaufNr}
+          schritte={ablauf}
+          plaetze={plaetze}
+          geraet={(p) => lastGeraet(p.uebung, ort)}
+          toene={profil.toene}
+          fertig={ablaufHaken}
+          schliessen={() => setAblauf(null)}
+          tauschen={(i) => {
+            setAblaufTausch(true)
+            setTausch(i)
+          }}
+        />
+      ) : null}
       {pauseBis !== null && rest > 0 && !pad ? (
         <div className="pausenleiste">
           <div className="pausenring">
@@ -1525,7 +1574,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
             </div>
             <p>Scheiben abnehmen, Hanteln und Stange zurück, Bank und Griffe abwischen. Erst danach lässt sich das Training beenden.</p>
             {journalKarte}
-            <button type="button" className="knopf voll gross" disabled={aufrRest > 0 || journalOffen} onClick={fertig}>
+            <button type="button" className="knopf voll gross" disabled={aufrRest > 0 || journalOffen} onClick={() => fertig()}>
               {aufrRest > 0 ? "Training beenden geht nach dem Aufräumen" : journalOffen ? "Erst das Wochenjournal ausfüllen" : "Training beenden"}
             </button>
             <button type="button" className="textknopf" onClick={zurueckZumTraining}>
@@ -1620,9 +1669,34 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
         ) : null}
       </Blatt>
 
+      <Blatt offen={rueckBlatt && aufraeumenAb === null} onClose={() => setRueckBlatt(false)} titel="Wie war es?">
+        <p className="infokurz">Kurz zu jeder Übung, dann geht es weiter{aufrMin > 0 ? " zum Aufräumen" : ""}. Wird mit dem Training gespeichert.</p>
+        {plaetze.map((p, i) =>
+          mitSatz[i] ? (
+            <div key={i} className="rueckzeile">
+              <b>{p.uebung.name}</b>
+              <div className="segmente" role="radiogroup" aria-label={"Rückmeldung " + p.uebung.name}>
+                {gefuehleFuer(p).map((g) => (
+                  <button key={g.id} type="button" role="radio" aria-checked={gefuehl[i] === g.id} className={gefuehl[i] === g.id ? "an" : ""} onClick={() => setGefuehl({ ...gefuehl, [i]: g.id })}>
+                    {g.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null,
+        )}
+        <label className="ruecknotiz">
+          <span>Was ist dir aufgefallen? (freiwillig)</span>
+          <textarea rows={3} maxLength={1000} value={notiz} placeholder="z. B. Knie zwickt bei der Taube, rechte Hüfte fester als links" onChange={(e) => setNotiz(e.target.value)} />
+        </label>
+        <button type="button" className="knopf voll gross" disabled={rueckFehlt.length > 0} onClick={rueckSpeichern}>
+          {rueckFehlt.length ? "Noch " + rueckFehlt.length + (rueckFehlt.length === 1 ? " Übung" : " Übungen") + " bewerten" : aufrMin > 0 ? "Weiter zum Aufräumen" : journalOffen ? "Weiter zum Wochenjournal" : "Training beenden"}
+        </button>
+      </Blatt>
+
       <Blatt offen={journalBlatt && aufraeumenAb === null} onClose={() => setJournalBlatt(false)} titel="Vor dem Beenden">
         {journalKarte}
-        <button type="button" className="knopf voll gross" disabled={journalOffen} onClick={fertig}>
+        <button type="button" className="knopf voll gross" disabled={journalOffen} onClick={() => fertig()}>
           Training beenden
         </button>
       </Blatt>

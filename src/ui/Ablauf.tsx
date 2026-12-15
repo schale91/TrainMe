@@ -4,8 +4,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { AblaufSchritt } from "../logik/ablauf"
-import type { Platz } from "../logik/typen"
+import type { Platz, UebungInfo } from "../logik/typen"
 import Figur from "./Figur"
+import { infoVon } from "../daten/uebungen/index"
+import { useEbene } from "./ios"
 import { spiele } from "./toene"
 import { useWachHalten } from "./wachHalten"
 
@@ -44,9 +46,45 @@ function vibriere(muster: number | number[]) {
 
 const ART_TEXT: Record<AblaufSchritt["art"], string> = { vorbereiten: "Gleich geht es los", halten: "Halten", seitenwechsel: "Seite wechseln", wdh: "Satz", pause: "Pause" }
 
-export default function Ablauf(props: { schritte: AblaufSchritt[]; plaetze: Platz[]; geraet: (p: Platz) => string | null; toene: boolean | undefined; fertig: (i: number, k: number) => void; schliessen: () => void }) {
+/** Tipps zur Übung, eine Zeile nach der anderen: erst die Ausführung, dann Tipps und typische Fehler */
+function tippsAus(info: UebungInfo | null, hinweis?: string): string[] {
+  const aus = [...(hinweis ? [hinweis] : []), ...(info?.ausfuehrung || []), ...(info?.tipps || []), ...(info?.fehler || []).map((f) => "Achte darauf: " + f)]
+  return aus.map((t) => t.trim()).filter((t) => t.length > 0)
+}
+
+/** Eine Tippzeile mit fester Höhe (zwei Zeilen Platz), wechselt alle 7 Sekunden, damit darunter nichts springt */
+function Tipps(props: { platz: Platz }) {
+  const u = props.platz.uebung
+  const [info, setInfo] = useState<UebungInfo | null>(null)
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    let weg = false
+    setInfo(null)
+    setN(0)
+    void infoVon(u).then((x) => !weg && setInfo(x)).catch(() => {})
+    return () => {
+      weg = true
+    }
+  }, [u])
+  const liste = useMemo(() => tippsAus(info, u.hinweis), [info, u.hinweis])
+  useEffect(() => {
+    if (liste.length < 2) return
+    const t = setInterval(() => setN((x) => x + 1), 7000)
+    return () => clearInterval(t)
+  }, [liste])
+  const text = liste.length ? liste[n % liste.length] : u.info.kurz
+  return (
+    <button type="button" className="ablauftipp" onClick={() => setN(n + 1)} aria-label={"Tipp: " + text + ". Antippen für den nächsten Tipp"}>
+      {text}
+    </button>
+  )
+}
+
+export default function Ablauf(props: { schritte: AblaufSchritt[]; plaetze: Platz[]; geraet: (p: Platz) => string | null; toene: boolean | undefined; fertig: (i: number, k: number) => void; schliessen: () => void; tauschen?: (i: number) => void }) {
   const { schritte, toene } = props
   useWachHalten()
+  // Zurückgeste oder Zurück-Taste schließt die Timer-Ansicht und führt zur Übungsliste
+  useEbene(true, props.schliessen, "seite")
   const [n, setN] = useState(0)
   const [ende, setEnde] = useState<number | null>(() => (schritte[0]?.s ? Date.now() + schritte[0].s * 1000 : null))
   // Pause des Ablaufs: Restzeit in ms, solange angehalten
@@ -126,13 +164,15 @@ export default function Ablauf(props: { schritte: AblaufSchritt[]; plaetze: Plat
 
   const p = props.plaetze[schritt.i]
   const naechste = schritte.slice(n + 1).find((s) => s.art === "halten" || s.art === "wdh")
+  // In der Pause schon die Tipps der Übung danach
+  const naechsterPlatz = schritt.art === "pause" && naechste ? props.plaetze[naechste.i] : undefined
   const anteil = schritt.s ? 1 - restMs / (schritt.s * 1000) : 0
   const minuten = Math.floor(rest / 60)
   return (
     <div className={"ablauf " + schritt.art} role="dialog" aria-label="Automatischer Ablauf">
       <div className="ablaufkopf">
-        <button type="button" className="textknopf" onClick={props.schliessen}>
-          Beenden
+        <button type="button" className="textknopf ablaufzurueck" onClick={props.schliessen} aria-label="Zurück zur Übungsliste">
+          ‹ Zurück
         </button>
         <div className="pbalken" role="progressbar" aria-valuenow={vorbei} aria-valuemax={gesamt}>
           <div style={{ width: (gesamt ? (vorbei / gesamt) * 100 : 0) + "%" }} />
@@ -140,12 +180,22 @@ export default function Ablauf(props: { schritte: AblaufSchritt[]; plaetze: Plat
         <small>
           {n + 1}/{schritte.length}
         </small>
+        {props.tauschen && p && p.rolle !== "ausdauer" ? (
+          <button type="button" className="textknopf" onClick={() => props.tauschen?.(schritt.i)} aria-label={"Übung tauschen: " + p.uebung.name}>
+            Tauschen
+          </button>
+        ) : null}
       </div>
       <div className="ablaufkern">
         <small className="ablaufart">{ART_TEXT[schritt.art]}</small>
         <h2>{schritt.titel}</h2>
         <p className="ablauftext">{schritt.text}</p>
-        {p && schritt.art !== "pause" ? <Figur uebung={p.uebung} geraet={props.geraet(p)} klein haltenS={p.uebung.belastung === "zeit" ? schritt.s : undefined} /> : null}
+        {p && schritt.art !== "pause" ? (
+          <div className="ablauffigur">
+            <Figur uebung={p.uebung} geraet={props.geraet(p)} haltenS={p.uebung.belastung === "zeit" ? schritt.s : undefined} />
+          </div>
+        ) : null}
+        {p ? <Tipps platz={naechsterPlatz ?? p} /> : null}
         {schritt.art === "wdh" ? (
           <button type="button" className="knopf voll gross" onClick={() => weiter(true)}>
             Satz fertig
