@@ -19,7 +19,7 @@ const SCHEIBEN: Hilfsmittel[] = [{ art: "hantelscheibe", an: "hand_l" }, { art: 
 /** Sitzend quer auf der Bank, Unterarme liegen auf den Oberschenkeln, Hände ragen über die Knie */
 const SITZBANK: Hilfsmittel = { art: "bank", unter: "gesaess", hoehe: 0.45, quer: true }
 const sitzUnterarm = (dreh: number, hand: number, w: Winkel = {}): Haltung =>
-  H({ ...B("huefte", [90, 8, 0]), ...B("knie", [90]), ...B("schulter", [40, 8, 0]), ...B("ellbogen", [76, dreh]), ...B("hand", [hand, 0]), ...FAUST, ...w }, [26, 0, 0], { pos: [0, 0.5, 0], boden: false })
+  H({ ...B("huefte", [90, 8, 0]), ...B("knie", [90]), ...B("schulter", [40, 8, 0]), ...B("ellbogen", [76, dreh]), ...B("hand", [hand, 0]), ...FAUST, lws: [14, 0, 0], bws: [14, 0, 0], ...w }, [0, 0, 0], { pos: [0, 0.5, 0], boden: false })
 const handgelenk = (dreh: number, von: number, bis: number, hilfsmittel: Hilfsmittel[], texte: [string, string], extra: Partial<Dehnung> = {}): Dehnung =>
   wdh("seite", sitzUnterarm(dreh, von), sitzUnterarm(dreh, bis), 1.0, { aus: 2.0, texte, hilfsmittel: [SITZBANK, ...hilfsmittel], ...extra })
 
