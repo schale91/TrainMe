@@ -43,6 +43,8 @@ import { Scheiben } from "./Scheiben"
 import { alsPuffer, taste, zahlAus, Zahlenfeld, type Eingabestand } from "./Zahlenfeld"
 import { useWachHalten } from "./wachHalten"
 import KiChat from "./KiChat"
+import Ablauf from "./Ablauf"
+import { ablaufPlan, type AblaufSchritt } from "../logik/ablauf"
 import { trainingsKontext } from "../logik/kiChat"
 
 type Eingabe = Satz & { fertig: boolean }
@@ -624,6 +626,15 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     setBeginn(t)
     setJetzt(t)
   }
+  // Automatischer Ablauf mit Timer (logik/ablauf.ts): startet bei Bedarf das Training, hakt Sätze selbst ab
+  const [ablauf, setAblauf] = useState<AblaufSchritt[] | null>(null)
+  const ablaufStarten = () => {
+    if (beginn === null) starten()
+    pauseSetzen(null)
+    setWechsel(null)
+    setAblauf(ablaufPlan(plaetze, saetze))
+  }
+  const ablaufHaken = (i: number, k: number) => setSaetze((alt) => alt.map((ss, x) => (x !== i ? ss : ss.map((t, y) => (y === k && !t.fertig ? { ...t, fertig: true, um: Date.now() } : t)))))
   const superKnopf = superVorschlag.paare.length ? (
     <button type="button" className="knopf klein leise" onClick={alsSupersatz}>
       Zeit sparen (etwa {superVorschlag.spart_min} min): {superVorschlag.paare.map(([a, b]) => plaetze[a].uebung.name + " + " + plaetze[b].uebung.name).join(" und ")} als Supersatz, die Muskeln sind verschieden
@@ -982,6 +993,11 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
           </>
         )}
       </div>
+      {!vorschau && saetze.some((ss) => ss.some((x) => !x.fertig)) ? (
+        <button type="button" className="knopf voll ablaufknopf" onClick={ablaufStarten}>
+          <Icon name="timer" groesse={18} /> Mit Timer durchlaufen
+        </button>
+      ) : null}
       {einheit.hinweise.map((h, i) => (
         <p key={i} className="hinweistext">
           {h}
@@ -1477,6 +1493,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
       </button>
       {!vollstaendig && erledigt > 0 ? <p className="hinweistext klein mitte">Noch nicht jede Übung eingetragen. Abschließen geht trotzdem, fehlende Übungen zählen dann nicht für den Fortschritt.</p> : null}
 
+      {ablauf ? <Ablauf schritte={ablauf} plaetze={plaetze} geraet={(p) => lastGeraet(p.uebung, ort)} toene={profil.toene} fertig={ablaufHaken} schliessen={() => setAblauf(null)} /> : null}
       {pauseBis !== null && rest > 0 && !pad ? (
         <div className="pausenleiste">
           <div className="pausenring">
