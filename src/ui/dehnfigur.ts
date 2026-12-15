@@ -314,6 +314,13 @@ class Koerper {
     }
   }
 
+  /** Punkte der Oberfläche in Weltkoordinaten */
+  weltPunkte(): THREE.Vector3[] {
+    const liste: THREE.Vector3[] = []
+    for (const p of this.proben) for (const q of p.punkte) liste.push(q.clone().applyMatrix4(p.mesh.matrixWorld))
+    return liste
+  }
+
   tiefster(): number {
     let min = Infinity
     const v = new THREE.Vector3()
@@ -1475,7 +1482,9 @@ class Buehne {
     const unten = Math.max(0, MATTE - Math.min(...pk.map((p) => p.y)))
     const becken = this.koerper.becken.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, unten, 0))
     for (const art of ["bank", "stuhl", "box"]) {
-      const teile = this.fest.filter((o) => o.name === art) as THREE.Mesh[]
+      // Box oder Stufe unter dem Fuß ist kein Sitz: ihre Höhe gehört zur Übung (Step-up, Stufe runter)
+      const unterFuss = (o: THREE.Object3D) => /^(fuss|ferse|zehen)/.test(String((o.userData.hilfsmittel as { unter?: string } | undefined)?.unter ?? ""))
+      const teile = this.fest.filter((o) => o.name === art && !unterFuss(o)) as THREE.Mesh[]
       if (!teile.length) continue
       const grenzen = (m: THREE.Mesh) => {
         const bb = m.geometry.boundingBox ?? (m.geometry.computeBoundingBox(), m.geometry.boundingBox!)
@@ -1616,12 +1625,29 @@ class Buehne {
     }
   }
 
+  /** Höhe der Fläche unter einem Punkt: Oberkante einer Box, Stufe, Bank … darunter, sonst der Boden */
+  private auflageUnter(p: THREE.Vector3): number {
+    let y = MATTE
+    const box = new THREE.Box3()
+    for (const o of this.fest) {
+      if (GEHALTEN.has(o.name)) continue
+      o.traverse((x) => {
+        if (!(x as THREE.Mesh).isMesh) return
+        box.setFromObject(x)
+        if (p.x < box.min.x - 0.02 || p.x > box.max.x + 0.02 || p.z < box.min.z - 0.02 || p.z > box.max.z + 0.02) return
+        if (box.max.y <= p.y + 0.03 && box.max.y > y) y = box.max.y
+      })
+    }
+    return y
+  }
+
   /** Haltungen, in denen die Rechenfigur auf dem Boden liegt oder steht (nicht Flugphase, Hang oder nur auf der Bank) */
   private amBoden = new WeakMap<Haltung, boolean>()
 
   private liegtAuf(h: Haltung): boolean {
     let ja = this.amBoden.get(h)
     if (ja !== undefined) return ja
+    this.festSpiegeln(false)
     this.koerper.wurzel.position.set(0, 0, 0)
     this.koerper.stelle(h)
     ja = this.koerper.tiefster() < MATTE + 0.02
@@ -1634,18 +1660,55 @@ class Buehne {
     return ja
   }
 
+  /** Feste Gegenstände stehen gerade gespiegelt (zweite Seite) */
+  private festGespiegelt = false
+
+  /** Zweite Seite: Box, Stuhl, Wand an der Seite wechseln mit der Figur auf die andere Seite */
+  private festSpiegeln(ja: boolean) {
+    if (ja === this.festGespiegelt) return
+    this.festGespiegelt = ja
+    for (const o of this.fest) {
+      o.position.x = -o.position.x
+      o.rotation.y = -o.rotation.y
+      o.rotation.z = -o.rotation.z
+      const basis = this.festBasis.get(o)
+      if (basis) basis.x = -basis.x
+      o.updateMatrixWorld(true)
+    }
+  }
+
   stelle(t: number): Stand {
     const st = standZu(this.d, t, this.haltenS)
     // Übergang zwischen zwei Haltungen auf dem Boden (z. B. aus dem Stand ins Liegen): auch dazwischen auf dem Boden
     const uebergang = !!st.enden && this.liegtAuf(st.enden[0]) && this.liegtAuf(st.enden[1])
+    this.festSpiegeln(st.gespiegelt)
     this.koerper.wurzel.position.set(0, 0, 0)
     this.stelleStand(st)
     this.modell?.uebernehmen(st.haltung.boden !== false)
-    // Das Modell hat andere Maße als die Rechenfigur: liegt diese auf dem Boden, setzt sich auch das Modell ab
+    // Das Modell hat andere Maße als die Rechenfigur: steht oder liegt diese auf dem Boden, einer Box oder Stufe,
+    // setzt sich auch das Modell dort ab (sonst schwebt es, z. B. auf der Box um die Differenz der Beinlänge)
     let absenken: THREE.Vector3 | undefined
-    if (uebergang || (!st.enden && this.koerper.tiefster() < MATTE + 0.02)) {
+    if (uebergang) {
       const unten = Math.min(...this.punkte().map((p) => p.y))
       if (unten > MATTE + 0.01) absenken = new THREE.Vector3(0, MATTE - unten, 0)
+    } else if (this.modell) {
+      // der Punkt der Rechenfigur, der einer Fläche am nächsten ist (Standfuß auf der Box, Rücken am Boden …)
+      let tp = new THREE.Vector3(0, Infinity, 0)
+      let auflage = MATTE
+      for (const p of this.koerper.weltPunkte()) {
+        if (p.y - MATTE > tp.y - auflage + 0.6) continue
+        const a = this.auflageUnter(p)
+        if (p.y - a < tp.y - auflage) {
+          tp = p
+          auflage = a
+        }
+      }
+      if (tp.y - auflage < 0.02) {
+        // nur die Haut über dieser Stelle zählt (der freie Fuß darf neben der Box tiefer hängen)
+        const nah = this.punkte().filter((p) => Math.hypot(p.x - tp.x, p.z - tp.z) < 0.15)
+        const unten = nah.length ? Math.min(...nah.map((p) => p.y)) : auflage
+        if (unten > auflage + 0.01) absenken = new THREE.Vector3(0, auflage - unten, 0)
+      }
     }
     // Nur nötig mit Gegenständen oder ohne Bodenkontakt (sonst steht die Figur schon auf dem Boden)
     this.schub.set(0, 0, 0)

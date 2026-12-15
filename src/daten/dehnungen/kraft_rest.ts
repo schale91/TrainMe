@@ -74,7 +74,7 @@ export const KRAFT_REST: Record<string, Dehnung> = {
     H({ huefte_l: [4, 6, 0], knie_l: [4], fuss_l: [0, 0], huefte_r: [0, 6, 0], knie_r: [6], fuss_r: [-10, 0] }, [0, 0, 0], { pos: [0, 1.38, 0], boden: false }),
     H({ huefte_l: [60, 6, 0], knie_l: [70], fuss_l: [10, 0], huefte_r: [20, 6, 0], knie_r: [6], fuss_r: [-10, 0] }, [16, 0, 0], { pos: [0, 1.12, 0.06], boden: false }),
     2.4,
-    { aus: 1.6, seiten: true, texte: ["Freien Fuß seitlich neben der Box langsam absenken", "Hochdrücken"], hilfsmittel: [{ art: "box", unter: "fuss_l", hoehe: 0.45, versatz: [0.12, 0] }] },
+    { aus: 1.6, seiten: true, texte: ["Freien Fuß seitlich neben der Box langsam absenken", "Hochdrücken"], hilfsmittel: [{ art: "box", unter: "fuss_l", hoehe: 0.45, versatz: [0.12, 0] }], ausrichten: [0] },
   ),
   golf_ausfallschritt_rotation_schlaeger: folge("vorn", [[H({ ...SPLIT_TIEF, ...STAB_BRUST }, [4, 0, 0]), 0.8, "Ausfallschritt, Schläger vor der Brust"], [H({ ...SPLIT_TIEF, ...STAB_BRUST, ...dreh(45) }, [4, 0, 0]), 1.2, "Oberkörper zum vorderen Bein drehen"], [H({ ...SPLIT_TIEF, ...STAB_BRUST }, [4, 0, 0]), 1.0]], { seiten: true, hilfsmittel: [{ art: "stab", von: "hand_l", bis: "hand_r" }] }),
   reha_ausfallschritt_halt: wdh("seite", H({ huefte_l: [24, 6, 0], knie_l: [10], fuss_l: [-10, 0], huefte_r: [-16, 6, 0], knie_r: [8], fuss_r: [-30, 0], zehen_r: [45], schulter_l: [10, 30, 0], ellbogen_l: [20, 90] }), H({ huefte_l: [60, 6, 0], knie_l: [60], fuss_l: [10, 0], huefte_r: [-6, 6, 0], knie_r: [50], fuss_r: [-40, 0], zehen_r: [60], schulter_l: [20, 30, 0], ellbogen_l: [20, 90] }, [4, 0, 0]), 2.0, {
@@ -95,7 +95,7 @@ export const KRAFT_REST: Record<string, Dehnung> = {
     H({ huefte_l: [2, 6, 0], knie_l: [2], fuss_l: [0, 0], huefte_r: [10, 6, 0], knie_r: [10], fuss_r: [-10, 0], schulter_l: [20, 30, 0], ellbogen_l: [60, 90] }, [0, 0, 0], { pos: [0, 1.12, 0], boden: false }),
     H({ huefte_l: [40, 6, 0], knie_l: [50], fuss_l: [10, 0], huefte_r: [20, 6, 0], knie_r: [6], fuss_r: [-10, 0], schulter_l: [20, 30, 0], ellbogen_l: [60, 90] }, [10, 0, 0], { pos: [0, 0.98, 0.04], boden: false }),
     2.0,
-    { aus: 1.6, seiten: true, texte: ["Freie Ferse langsam zum Boden", "Zurück auf die Stufe"], hilfsmittel: [{ art: "box", unter: "fuss_l", hoehe: 0.18 }] },
+    { aus: 1.6, seiten: true, texte: ["Freie Ferse langsam zum Boden", "Zurück auf die Stufe"], hilfsmittel: [{ art: "box", unter: "fuss_l", hoehe: 0.18 }], ausrichten: [0] },
   ),
   reha_oberschenkel_anspannen: halte("seite", mit(STUHLSITZ, { g: { knie_r: [10], fuss_r: [10, 0] } }), mit(STUHLSITZ, { g: { knie_r: [2], fuss_r: [20, 0] } }), {
     ein: 1,
