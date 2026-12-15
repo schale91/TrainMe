@@ -552,7 +552,10 @@ function festeHilfsmittel(k: Koerper, liste: Hilfsmittel[]): THREE.Object3D[] {
       out.push(zylinder(new THREE.Vector3(-0.66, 2.12, z + 0.08), new THREE.Vector3(0.66, 2.12, z + 0.08), 0.016, FARBE.metall))
     }
     // Bank, deren Kante die Hände greifen (Bankdips): dort zählen die Hände nicht als Eindringen
-    for (let i = vorher; i < out.length; i++) out[i].name = h.art === "bank" && h.griff ? "bankgriff" : h.art
+    for (let i = vorher; i < out.length; i++) {
+      out[i].name = h.art === "bank" && h.griff ? "bankgriff" : h.art
+      out[i].userData.hilfsmittel = h
+    }
   }
   return out
 }
@@ -1982,6 +1985,55 @@ export function _schweben(d: Dehnung, haltenS = 8, schritt = 0.5, toleranz = 0.0
     if (ab > toleranz) funde.push({ t, abstand: Math.round(ab * 1000) / 1000 })
   }
   return funde
+}
+
+/** Hilfsmittel, an denen der genannte Körperteil wirklich anliegen muss (gehaltene Gewichte, Bänder, Kabel nicht) */
+const KONTAKT_ARTEN = /^(wand|bank|stuhl|box|schraegbank|tisch|stange|tuer|barren|rolle|ball|kissen|gymnastikball|medizinball)$/
+
+/**
+ * Prüfwerkzeug: berührt der Körperteil, der laut Übung an Wand, Bank, Kiste, Stange … liegt, diese auch? Für jedes
+ * solche Hilfsmittel der kleinste Abstand der Haut rund um diesen Punkt (15 cm) zum Gegenstand über die ganze
+ * Animation. Liefert die Hilfsmittel, bei denen er nie unter die Toleranz kommt.
+ */
+export function _kontakte(d: Dehnung, haltenS = 8, schritt = 0.25, toleranz = 0.03) {
+  const b = new Buehne(d, haltenS)
+  const gruppen = new Map<Hilfsmittel, THREE.Mesh[]>()
+  for (const o of b.fest) {
+    const h = o.userData.hilfsmittel as Hilfsmittel | undefined
+    if (!h || !KONTAKT_ARTEN.test(h.art)) continue
+    const liste = gruppen.get(h) || []
+    o.traverse((x) => (x as THREE.Mesh).isMesh && liste.push(x as THREE.Mesh))
+    gruppen.set(h, liste)
+  }
+  const ergebnis: { art: string; punkt: string; abstand: number; t: number }[] = []
+  if (!gruppen.size) return ergebnis
+  const bestes = new Map<Hilfsmittel, { abstand: number; t: number }>()
+  const box = new THREE.Box3()
+  for (let t = 0; t < b.laenge(); t += schritt) {
+    b.stelle(t)
+    b.szene.updateMatrixWorld(true)
+    const pk = b.punkte()
+    for (const [h, meshes] of gruppen) {
+      const name = ("an" in h ? h.an : "unter" in h ? h.unter : "von" in h ? h.von : null) as Punkt | null
+      if (!name) continue
+      const mitte = b.koerper.punkt(name)
+      // feste Wandfläche (ebene): der Punkt richtet sie nur aus, anliegen darf jeder Körperteil (Hände, Fuß, Knie)
+      const ganz = h.art === "wand" && h.ebene !== undefined
+      const nah = ganz ? pk : pk.filter((p) => p.distanceTo(mitte) < 0.15)
+      let ab = Infinity
+      for (const m of meshes) {
+        box.setFromObject(m)
+        for (const p of nah.length ? nah : [mitte]) ab = Math.min(ab, box.distanceToPoint(p))
+      }
+      const alt = bestes.get(h)
+      if (!alt || ab < alt.abstand) bestes.set(h, { abstand: ab, t })
+    }
+  }
+  for (const [h, w] of bestes) {
+    const name = "an" in h ? h.an : "unter" in h ? h.unter : "von" in h ? h.von : "?"
+    if (w.abstand > toleranz) ergebnis.push({ art: h.art, punkt: String(name), abstand: Math.round(w.abstand * 1000) / 1000, t: w.t })
+  }
+  return ergebnis
 }
 
 /**

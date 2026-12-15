@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8" /><title>Kontakte prüfen</title></head>
+<body><pre id="info">läuft …</pre>
+<script type="module">
+  // Werkzeug: liegt der Körperteil, der laut Übung an Wand, Bank, Kiste, Stange … liegt, dort auch an? Und schwebt die
+  // ganze Figur irgendwo (kein Punkt am Boden oder an einem Gegenstand)?
+  // ?modell=1 prüft mit dem lokalen Modell aus werkzeuge/privat (liegt nicht im Repository), ?ids=a,b nur diese.
+  import { _kontakte, _schweben, modellSetzen } from "../src/ui/dehnfigur.ts"
+  import { modellLaden } from "../src/ui/modellladen.ts"
+  import { DEHNUNGEN, TEST_DEHNUNGEN } from "../src/daten/dehnungen/index.ts"
+  const q = new URLSearchParams(location.search)
+  if (q.get("modell")) modellSetzen(await modellLaden("./privat/figur.bin"))
+  const alle = { ...DEHNUNGEN, ...TEST_DEHNUNGEN }
+  const ids = q.get("ids") ? q.get("ids").split(",") : Object.keys(alle)
+  const ergebnis = {}
+  let n = 0
+  for (const id of ids) {
+    if (!alle[id]) { ergebnis[id] = ["unbekannte Übung"]; continue }
+    const funde = _kontakte(alle[id], 8, Number(q.get("schritt") || 0.5)).map((k) => `${k.art} an ${k.punkt}: nie näher als ${(k.abstand * 100).toFixed(1)} cm (t=${k.t})`)
+    const sw = _schweben(alle[id], 8, 0.5)
+    if (sw.length) funde.push(`schwebt in ${sw.length} Bildern, bis ${(Math.max(...sw.map((x) => x.abstand)) * 100).toFixed(1)} cm (t=${sw[0].t})`)
+    if (funde.length) ergebnis[id] = funde
+    document.getElementById("info").textContent = `${++n}/${ids.length}`
+  }
+  document.getElementById("info").textContent = JSON.stringify(ergebnis, null, 1)
+  window.fertig = true
+</script></body></html>
