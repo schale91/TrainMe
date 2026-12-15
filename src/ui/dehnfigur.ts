@@ -1646,6 +1646,8 @@ class Buehne {
 
   /** Vom Nutzer gewischte Drehung (Bogenmaß), Zoom und Verschiebung des Blickpunkts (m), zusätzlich zur Ansicht der Übung */
   blick = { azi: 0, hoehe: 0, nah: 1, x: 0, y: 0 }
+  /** Prüfwerkzeug: Kamera auf ein Gelenk richten (z. B. fuss_l), Abstand in m */
+  fokus: { gelenk: string; abstand: number } | null = null
 
   rahme(seiten: number) {
     const r = new THREE.Vector3(...(BLICK[this.d.ansicht] || BLICK.schraeg)).normalize()
@@ -1670,7 +1672,14 @@ class Buehne {
       }
       noetig = d * 1.16
     }
-    const ziel = this.mitte.clone().addScaledVector(rechts, this.blick.x).addScaledVector(oben, this.blick.y)
+    const mitte = this.fokus ? this.gelenkOrt(this.fokus.gelenk as never) : this.mitte
+    const ziel = mitte.clone().addScaledVector(rechts, this.blick.x).addScaledVector(oben, this.blick.y)
+    if (this.fokus) {
+      this.kamera.position.copy(ziel).addScaledVector(dir, this.fokus.abstand)
+      this.kamera.lookAt(ziel)
+      this.kamera.updateProjectionMatrix()
+      return
+    }
     this.kamera.position.copy(ziel).addScaledVector(dir, Math.max(this.rahmen ? 0.9 : 1.6, noetig) / this.blick.nah)
     this.kamera.lookAt(ziel)
     this.kamera.updateProjectionMatrix()
@@ -1906,8 +1915,10 @@ export function pruefansicht(a: { gelenke: boolean; raster: boolean; nackt: bool
 }
 
 /** Standbild zu einer Zeit t (für Prüfungen und Vorschaubilder). */
-export function standbild(canvas: HTMLCanvasElement, d: Dehnung, t: number, haltenS?: number): Stand {
+export function standbild(canvas: HTMLCanvasElement, d: Dehnung, t: number, haltenS?: number, blick?: Partial<Buehne["blick"]>, fokus?: { gelenk: string; abstand: number }): Stand {
   const e: Eintrag = { canvas, buehne: new Buehne(d, haltenS), start: 0, sichtbar: true, anteil: 1, still: false }
+  if (blick) Object.assign(e.buehne.blick, blick)
+  if (fokus) e.buehne.fokus = fokus
   let st: Stand | null = null
   e.melden = (x) => (st = x)
   zeichne(e, t)

@@ -37,11 +37,11 @@ const KZW_ZIEL = vorWand(0.74, KZW_FERSE - 0.04, 8, { ...kzwFuesse(), ...haendeW
 
 // ---------------------------------------------------------------- Großzehe an der Wand
 // Die Großzehe steht an der Wand nach oben, der Ballen bleibt am Boden; das Knie schiebt zur Wand.
-// Die Zehen der Figur beugen sich nicht: die Zehenspitzen berühren die Wand, der Ballen steht 10 cm davor
-const GZ_FERSE = WAND - 0.12 - FUSSLAENGE
+// Die Zehen beugen sich mit (Modell): Der Ballen steht 3,5 cm vor der Wand, die Zehen stehen an ihr steil nach oben
+const GZ_FERSE = WAND - 0.035 - FUSSLAENGE
 const gzFuesse = (): Ziele => ({ ...fuss(1, 0.1, GZ_FERSE, 0), ...fuss(-1, 0.12, GZ_FERSE - 0.4, 6, 0.04) })
-const GZ_START = vorWand(0.86, GZ_FERSE - 0.14, 4, { ...gzFuesse(), ...haendeWand(1.2) }, { zehen_l: [60] })
-const GZ_ZIEL = vorWand(0.78, WAND - 0.4, 8, { ...gzFuesse(), ...haendeWand(1.2), knie_l: { pos: [0.1, 0.54, WAND - 0.1] } }, { zehen_l: [70], huefte_l: [40, 3, 0], knie_l: [70] })
+const GZ_START = vorWand(0.86, GZ_FERSE - 0.14, 4, { ...gzFuesse(), ...haendeWand(1.2) }, { zehen_l: [75] })
+const GZ_ZIEL = vorWand(0.78, WAND - 0.38, 8, { ...gzFuesse(), ...haendeWand(1.2), knie_l: { pos: [0.1, 0.5, WAND - 0.075] } }, { zehen_l: [78], huefte_l: [40, 3, 0], knie_l: [70] })
 
 // ---------------------------------------------------------------- Wade an der Wand
 // Hinteres Bein gestreckt, Ferse fest am Boden, Fußspitze gerade; vorderes Knie gebeugt, Hände auf Schulterhöhe.

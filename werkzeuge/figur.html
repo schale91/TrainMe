@@ -34,7 +34,11 @@
       const d0 = t === "z" ? { ...d, art: "halten", start: ziel, ziel, seiten: false } : d
       // ?ansicht=seite: andere Kamera zum Prüfen
       const dd = q.get("ansicht") ? { ...d0, ansicht: q.get("ansicht") } : d0
-      const st = standbild(c, dd, t === "z" ? 0 : t, 8)
+      // ?nah=3&bx=0&by=-0.6&azi=0.5: Nahansicht (Zoom, Verschiebung in m, Drehung im Bogenmaß)
+      const blick = q.get("nah") ? { nah: Number(q.get("nah")), x: Number(q.get("bx") || 0), y: Number(q.get("by") || 0), azi: Number(q.get("azi") || 0), hoehe: Number(q.get("hoehe") || 0) } : undefined
+      // ?fokus=fuss_l&ab=0.6: Kamera auf ein Gelenk (Abstand in m)
+      const fokus = q.get("fokus") ? { gelenk: q.get("fokus"), abstand: Number(q.get("ab") || 0.6) } : undefined
+      const st = standbild(c, dd, t === "z" ? 0 : t, 8, blick, fokus)
       cap.textContent = id + (t === "z" ? "" : " t=" + t + " " + st.text)
     } catch (e) { cap.textContent = id + " FEHLER " + e.message }
     div.appendChild(cap); raster.appendChild(div)
