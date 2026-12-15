@@ -1,6 +1,7 @@
 // Beweglichkeitstests als Animation, im Tempo der Testanleitung.
 
 import { ARME_VERSCHRAENKT, ATHLETISCH, B, H, HUEFTBREIT, LANGSITZ, RUECKENLAGE, RUECKENLAGE_AUF, STAND, STUHLSITZ, mit } from "./basis"
+import { WAND_UEBUNGEN } from "./wand"
 import type { Dehnung } from "../../logik/dehnbewegung"
 
 export const TEST_DEHNUNGEN: Record<string, Dehnung> = {
@@ -23,17 +24,8 @@ export const TEST_DEHNUNGEN: Record<string, Dehnung> = {
     halten: 3,
     hinweis: "Wirbel für Wirbel abrollen, Arme hängen lassen, Knie gestreckt.",
   },
-  knie_wand: {
-    ansicht: "seite",
-    art: "wdh",
-    start: H({ huefte_l: [25, 3, 0], knie_l: [30], fuss_l: [5, 0], huefte_r: [-12, 3, 0], knie_r: [8], fuss_r: [12, 0], ...B("schulter", [80, 8, 0]), ...B("ellbogen", [35, 90]), ...B("hand", [70, 0]) }),
-    ziel: H({ huefte_l: [45, 3, 0], knie_l: [82], fuss_l: [37, 0], huefte_r: [-12, 3, 0], knie_r: [14], fuss_r: [14, 0], ...B("schulter", [82, 8, 0]), ...B("ellbogen", [45, 90]), ...B("hand", [70, 0]) }, [4, 0, 0]),
-    ein: 2,
-    halten: 1,
-    seiten: true,
-    hilfsmittel: [{ art: "wand", an: "knie_l", richtung: "vorn" }],
-    hinweis: "Knie zur Wand, die Ferse bleibt am Boden.",
-  },
+  // wie die Übung Knie zur Wand: Fuß, Knie und Hände liegen genau an Wand und Boden
+  knie_wand: { ...WAND_UEBUNGEN.knie_zur_wand, hinweis: "Knie zur Wand, die Ferse bleibt am Boden." },
   bws_rotation: {
     ansicht: "oben",
     art: "wdh",

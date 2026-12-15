@@ -368,8 +368,8 @@ export const KRAFT_HUEFTE: Record<string, Dehnung> = {
   ),
   reverse_hyper_bank: wdh(
     "seite",
-    H({ ...B("huefte", [50, 6, 0]), ...B("knie", [40]), ...B("fuss", [-30, 0]), ...B("schulter", [150, 20, 0]), ...B("ellbogen", [20, 0]), hals: [-20, 0, 0] }, [90, 0, 0], { pos: [0, 0.6, 0], boden: false }),
-    H({ ...B("huefte", [-4, 6, 0]), ...B("knie", [4]), ...B("fuss", [-30, 0]), ...B("schulter", [150, 20, 0]), ...B("ellbogen", [20, 0]), hals: [-20, 0, 0] }, [90, 0, 0], { pos: [0, 0.6, 0], boden: false }),
+    H({ ...B("huefte", [50, 6, 0]), ...B("knie", [40]), ...B("fuss", [-30, 0]), ...B("schulter", [150, 20, 0]), ...B("ellbogen", [20, 0]), hals: [-20, 0, 0] }, [90, 0, 0], { pos: [0, 0.53, 0], boden: false }),
+    H({ ...B("huefte", [-4, 6, 0]), ...B("knie", [4]), ...B("fuss", [-30, 0]), ...B("schulter", [150, 20, 0]), ...B("ellbogen", [20, 0]), hals: [-20, 0, 0] }, [90, 0, 0], { pos: [0, 0.53, 0], boden: false }),
     1.2,
     { aus: 1.8, texte: ["Gestreckte Beine nach hinten oben heben", "Langsam absenken"], hilfsmittel: [{ art: "bank", unter: "bws", hoehe: 0.45, versatz: [0, 0.35] }] },
   ),

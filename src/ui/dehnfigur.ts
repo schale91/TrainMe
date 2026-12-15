@@ -413,6 +413,10 @@ function festeHilfsmittel(k: Koerper, liste: Hilfsmittel[]): THREE.Object3D[] {
       out.push(kiste(mitte, gr, FARBE.wand))
     } else if (h.art === "bank" || h.art === "stuhl" || h.art === "box") {
       const p = k.punkt(h.unter)
+      // Stuhl als Halt im Stehen: die Hand liegt oben auf der Lehne, nicht über der Sitzfläche
+      const lehneHalt = h.art === "stuhl" && h.unter.startsWith("hand")
+      const handY = p.y
+      if (lehneHalt) p.z += 0.2
       if (h.versatz) p.add(new THREE.Vector3(h.versatz[0], 0, h.versatz[1]))
       // Sitzen am Ende der Bank: die Bank reicht nach hinten, die Oberschenkel liegen vorn frei über der Kante
       else if (h.art === "bank" && !h.quer && h.unter === "gesaess") p.add(new THREE.Vector3(0, 0, -0.42))
@@ -429,7 +433,10 @@ function festeHilfsmittel(k: Koerper, liste: Hilfsmittel[]): THREE.Object3D[] {
         }
         out.push(lang(0, h.hoehe - 0.12, 0, 0.06, 0.06, gr[2] * 0.85))
       } else out.push(kiste(new THREE.Vector3(p.x, h.hoehe / 2, p.z), gr, h.art === "box" ? FARBE.box : FARBE.polster))
-      if (h.art === "stuhl") out.push(kiste(new THREE.Vector3(p.x, h.hoehe + 0.22, p.z - 0.2), [0.42, 0.44, 0.03], FARBE.polster))
+      if (h.art === "stuhl") {
+        const lehne = lehneHalt ? THREE.MathUtils.clamp(handY - 0.035 - h.hoehe, 0.38, 0.6) : 0.44
+        out.push(kiste(new THREE.Vector3(p.x, h.hoehe + lehne / 2, p.z - 0.2), [0.42, lehne, 0.03], FARBE.polster))
+      }
     } else if (h.art === "rolle") {
       // bei: feste Lage [x, z] in der Welt (der Körper rollt über die liegende Rolle)
       const p = h.bei ? new THREE.Vector3(h.bei[0], 0, h.bei[1]) : k.punkt(h.unter)
@@ -1548,8 +1555,8 @@ class Buehne {
   }
 
   /** Figur aus Boden und festen Gegenständen schieben. Liefert den Versatz (Welt). */
-  private ausweichen(): THREE.Vector3 {
-    const c = new THREE.Vector3()
+  private ausweichen(start?: THREE.Vector3): THREE.Vector3 {
+    const c = start ? start.clone() : new THREE.Vector3()
     const hin = this.hindernisse()
     const pk = this.punkte()
     const becken = this.koerper.becken.getWorldPosition(new THREE.Vector3())
@@ -1609,15 +1616,41 @@ class Buehne {
     }
   }
 
+  /** Haltungen, in denen die Rechenfigur auf dem Boden liegt oder steht (nicht Flugphase, Hang oder nur auf der Bank) */
+  private amBoden = new WeakMap<Haltung, boolean>()
+
+  private liegtAuf(h: Haltung): boolean {
+    let ja = this.amBoden.get(h)
+    if (ja !== undefined) return ja
+    this.koerper.wurzel.position.set(0, 0, 0)
+    this.koerper.stelle(h)
+    ja = this.koerper.tiefster() < MATTE + 0.02
+    if (!ja && this.modell) {
+      this.modell.uebernehmen(h.boden !== false)
+      const c = this.fest.length || h.boden === false ? this.ausweichen() : new THREE.Vector3()
+      ja = Math.min(...this.punkte().map((p) => p.y)) + c.y < MATTE + 0.02
+    }
+    this.amBoden.set(h, ja)
+    return ja
+  }
+
   stelle(t: number): Stand {
     const st = standZu(this.d, t, this.haltenS)
+    // Übergang zwischen zwei Haltungen auf dem Boden (z. B. aus dem Stand ins Liegen): auch dazwischen auf dem Boden
+    const uebergang = !!st.enden && this.liegtAuf(st.enden[0]) && this.liegtAuf(st.enden[1])
     this.koerper.wurzel.position.set(0, 0, 0)
     this.stelleStand(st)
     this.modell?.uebernehmen(st.haltung.boden !== false)
+    // Das Modell hat andere Maße als die Rechenfigur: liegt diese auf dem Boden, setzt sich auch das Modell ab
+    let absenken: THREE.Vector3 | undefined
+    if (uebergang || (!st.enden && this.koerper.tiefster() < MATTE + 0.02)) {
+      const unten = Math.min(...this.punkte().map((p) => p.y))
+      if (unten > MATTE + 0.01) absenken = new THREE.Vector3(0, MATTE - unten, 0)
+    }
     // Nur nötig mit Gegenständen oder ohne Bodenkontakt (sonst steht die Figur schon auf dem Boden)
     this.schub.set(0, 0, 0)
-    if (this.fest.length || st.haltung.boden === false) {
-      const c = this.ausweichen()
+    if (this.fest.length || st.haltung.boden === false || absenken) {
+      const c = this.ausweichen(absenken)
       this.schub.copy(c)
       if (c.lengthSq() > 1e-8) {
         this.koerper.wurzel.position.copy(c)
