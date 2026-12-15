@@ -318,7 +318,7 @@ function lSitz(w: Woche): PlanUebung {
 
 function frontLever(w: Woche, saetze: number): PlanUebung {
   const s = saetzeIn(w, saetze)
-  if (w.phase === 1) return halten(undefined, "Tuck Front Lever", s, steig(w, 8, 2, w.teil === 1 ? 12 : 15), { gruppe: "S", pause: 60, hinweis: "An Stange oder Ringen, Arme gestreckt, Knie zur Brust, Rücken waagerecht." })
+  if (w.phase === 1) return halten("front_lever_tuck", "Tuck Front Lever", s, steig(w, 8, 2, w.teil === 1 ? 12 : 15), { gruppe: "S", pause: 60, hinweis: "An Stange oder Ringen, Arme gestreckt, Knie zur Brust, Rücken waagerecht." })
   if (w.phase === 4) return halten(undefined, "Front Lever (schwerste saubere Stufe)", Math.max(2, s - 1), 8, { gruppe: "S", pause: 75, hinweis: "Advanced Tuck, ein Bein gestreckt oder gegrätscht: die schwerste Stufe, die 6 bis 10 Sekunden sauber hält." })
   return halten(undefined, "Advanced Tuck Front Lever", s, steig(w, 5, 1, w.phase === 2 ? 8 : 12), { gruppe: "S", pause: 60, hinweis: "Rücken flach, Hüfte offen. Ab 3 × 10 bis 15 Sekunden sauber: ein Bein strecken." })
 }
@@ -326,13 +326,17 @@ function frontLever(w: Woche, saetze: number): PlanUebung {
 /** Übungen auf dem Weg zum Muscle-up, je nach Teil */
 function muscleUp(w: Woche, donnerstag: boolean): PlanUebung[] {
   const g = { gruppe: "S", pause: 60 }
-  const hang = (s: number) => halten(undefined, "False-Grip-Hang an den Ringen", saetzeIn(w, s), steig(w, 15, 5, w.teil === 1 ? 25 : 30), { ...g, hinweis: "Handgelenk über dem Ring, Schultern aktiv." })
-  const frei = (name: string, s: number, von: number, bis: number, hinweis: string) => ({ ...ue("", name, saetzeIn(w, s), von, bis, { ...g, rir: 2, hinweis }), id: undefined }) as PlanUebung
+  const hang = (s: number) => halten("false_grip_hang", "False-Grip-Hang an den Ringen", saetzeIn(w, s), steig(w, 15, 5, w.teil === 1 ? 25 : 30), { ...g, hinweis: "Handgelenk über dem Ring, Schultern aktiv." })
+  const frei = (name: string, s: number, von: number, bis: number, hinweis: string, id?: string) => {
+    const u = ue(id ?? "", name, saetzeIn(w, s), von, bis, { ...g, rir: 2, hinweis })
+    if (!id) delete u.id
+    return u
+  }
   // Unter niedriger Decke: an tief gehängten Ringen, damit der Kopf über den Händen Platz hat
   const t = tief(w)
   const DECKE = " Kommt der Kopf über der Stange der Decke nahe, an tief gehängten Ringen ziehen (Ringe zur Brust)."
   const TIEF = "Ringe etwa auf Brusthöhe hängen, damit der Kopf im Stütz unter der Decke bleibt. "
-  if (w.phase === 1) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, langsam vom Zug in den Stütz drehen. Ohne Gewicht eintragen."), hang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen. Ohne Gewicht eintragen." + (t ? DECKE : "")), hang(2)]
+  if (w.phase === 1) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, langsam vom Zug in den Stütz drehen. Ohne Gewicht eintragen."), hang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen. Ohne Gewicht eintragen." + (t ? DECKE : ""), "klimmzug_explosiv"), hang(2)]
   if (w.teil === 3)
     return donnerstag
       ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, so wenig Beinhilfe wie möglich. Ohne Gewicht eintragen.")]
@@ -632,7 +636,7 @@ export function jahresplanTage(ab = 0, decke?: number): PlanTag[] {
 }
 
 /** Fassung des Plans; steigt, wenn sich Inhalte ändern, die laufende Pläne übernehmen sollen */
-export const JAHRESPLAN_FASSUNG = 3
+export const JAHRESPLAN_FASSUNG = 4
 
 /**
  * Niedrigste Decke der Orte, an denen laut Wochenplan trainiert wird (sonst die des ersten Orts). Der Plan läuft
