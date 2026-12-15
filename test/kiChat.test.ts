@@ -49,7 +49,7 @@ describe("KI-Chat: Antworten der Lebenswelt", () => {
 
   it("Stand wird bereinigt", async () => {
     const s = await chatLaden(mit(200, { verfuegbar: true, eingerichtet: false }), "2026-12-14")
-    expect(s).toEqual({ verfuegbar: true, eingerichtet: false, nachrichten: [], wuensche: [] })
+    expect(s).toEqual({ verfuegbar: true, eingerichtet: false, quelle: "", nachrichten: [], wuensche: [] })
   })
 
   it("Senden: Fehler der Datenbank als Satz, ohne Verbindung eigener Satz", async () => {

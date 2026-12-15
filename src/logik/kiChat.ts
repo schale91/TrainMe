@@ -1,8 +1,11 @@
-// KI-Chat im Training (nur mit Lebenswelt, nur für den Inhaber): Die App schickt ihre Nachricht mit einer kurzen Lage
-// (heutiger Plan, aktuelle Übung, schon eingetragene Sätze) an die Datenbank der Lebenswelt; die fragt Claude und
+// KI-Chat im Training (nur mit Lebenswelt, nur für den Inhaber): Die App schickt ihre Nachricht mit einer Lage
+// (heutiger Plan, aktuelle Übung, schon eingetragene Sätze, Übungsliste mit IDs und möglichen Ersatzübungen) an die
+// Datenbank der Lebenswelt; die fragt Claude. Claude kann die laufende Einheit sofort ändern (logik/kiAenderung.ts) und
 // sammelt Wünsche, die abends gesichtet werden. Hier nur die reinen Teile, die Anzeige steckt in ui/KiChat.tsx.
 
 import type { Anfrage } from "./abgleich"
+import type { ChatAenderung } from "./kiAenderung"
+import { uebungsListe } from "./kiAenderung"
 import type { Platz, Satz } from "./typen"
 
 export interface ChatNachricht {
@@ -11,6 +14,8 @@ export interface ChatNachricht {
   zeit: number
   /** Zahl der Wünsche, die Claude aus dieser Nachricht notiert hat */
   wuensche?: number
+  /** Zahl der Änderungen an der Einheit, die Claude mit dieser Nachricht vorgeschlagen hat */
+  aenderungen?: number
 }
 
 export interface ChatWunsch {
@@ -27,6 +32,8 @@ export interface ChatWunsch {
 export interface ChatStand {
   verfuegbar: boolean
   eingerichtet: boolean
+  /** Woher der Schlüssel kommt: aus TrainMe (app), aus der Konfiguration der Datenbank oder keiner */
+  quelle: "app" | "konfiguration" | ""
   nachrichten: ChatNachricht[]
   wuensche: ChatWunsch[]
 }
@@ -41,6 +48,10 @@ export interface ChatKontext {
   satz?: string
   plan?: string
   eingetragen?: string
+  /** Übungen des Tages mit Nummer und ID, damit Claude sie ändern kann */
+  uebungen?: string
+  /** Mögliche Ersatzübungen je Stelle */
+  auswahl?: string
 }
 
 const zahl = (x: number) => String(Math.round(x * 10) / 10).replace(".", ",")
@@ -71,7 +82,7 @@ function satzText(p: Platz, s: Satz): string {
  * Lage für den Chat aus dem laufenden Training: Plan, aktuelle Übung mit Satznummer und was schon abgehakt ist.
  * aktiv: Index der Übung, die gerade dran ist (-1: alles erledigt).
  */
-export function trainingsKontext(a: { datum: string; einheit: string; plaetze: Platz[]; saetze: (Satz & { fertig: boolean })[][]; aktiv: number; jetzt?: Date; version?: string }): ChatKontext {
+export function trainingsKontext(a: { datum: string; einheit: string; plaetze: Platz[]; saetze: (Satz & { fertig: boolean })[][]; aktiv: number; jetzt?: Date; version?: string; auswahl?: string }): ChatKontext {
   const jetzt = a.jetzt ?? new Date()
   const k: ChatKontext = {
     datum: a.datum,
@@ -80,6 +91,8 @@ export function trainingsKontext(a: { datum: string; einheit: string; plaetze: P
     seite: "Training",
     einheit: a.einheit,
     plan: a.plaetze.map((p, i) => i + 1 + ". " + vorgabeZeile(p)).join("\n"),
+    uebungen: uebungsListe(a.plaetze, a.saetze),
+    ...(a.auswahl ? { auswahl: a.auswahl } : {}),
   }
   const p = a.plaetze[a.aktiv]
   if (p) {
@@ -100,16 +113,38 @@ export async function chatLaden(anfrage: Anfrage, tag: string): Promise<ChatStan
   const r = await anfrage("GET", "/api/lebenswelt/trainme/chat?tag=" + encodeURIComponent(tag))
   if (r.status !== 200 || !r.daten || typeof r.daten !== "object") return null
   const d = r.daten as Partial<ChatStand>
-  return { verfuegbar: Boolean(d.verfuegbar), eingerichtet: Boolean(d.eingerichtet), nachrichten: Array.isArray(d.nachrichten) ? d.nachrichten : [], wuensche: Array.isArray(d.wuensche) ? d.wuensche : [] }
+  const quelle = d.quelle === "app" || d.quelle === "konfiguration" ? d.quelle : ""
+  return { verfuegbar: Boolean(d.verfuegbar), eingerichtet: Boolean(d.eingerichtet), quelle, nachrichten: Array.isArray(d.nachrichten) ? d.nachrichten : [], wuensche: Array.isArray(d.wuensche) ? d.wuensche : [] }
 }
 
-/** Nachricht senden. Gibt die Nachrichten des Tages und neue Wünsche zurück oder wirft mit lesbarem Satz. */
-export async function chatSenden(anfrage: Anfrage, tag: string, text: string, kontext: ChatKontext): Promise<{ nachrichten: ChatNachricht[]; wuensche: ChatWunsch[] }> {
+/** Nachricht senden. Gibt die Nachrichten des Tages, Änderungen an der Einheit und neue Wünsche zurück oder wirft mit lesbarem Satz. */
+export async function chatSenden(anfrage: Anfrage, tag: string, text: string, kontext: ChatKontext): Promise<{ nachrichten: ChatNachricht[]; wuensche: ChatWunsch[]; aenderungen: ChatAenderung[] }> {
   const r = await anfrage("POST", "/api/lebenswelt/trainme/chat", { tag, text, kontext })
-  const d = (r.daten || {}) as { nachrichten?: ChatNachricht[]; wuensche?: ChatWunsch[]; fehler?: string }
+  const d = (r.daten || {}) as { nachrichten?: ChatNachricht[]; wuensche?: ChatWunsch[]; aenderungen?: ChatAenderung[]; fehler?: string }
   if (r.status === 0) throw new Error("Keine Verbindung zur Lebenswelt. Bitte gleich noch einmal versuchen.")
   if (r.status !== 200 || !Array.isArray(d.nachrichten)) throw new Error(d.fehler || "Der Chat hat nicht geantwortet (HTTP " + r.status + ").")
-  return { nachrichten: d.nachrichten, wuensche: Array.isArray(d.wuensche) ? d.wuensche : [] }
+  return { nachrichten: d.nachrichten, wuensche: Array.isArray(d.wuensche) ? d.wuensche : [], aenderungen: Array.isArray(d.aenderungen) ? d.aenderungen : [] }
+}
+
+/** Form eines Claude-Schlüssels (wie in der Datenbank geprüft), damit Tippfehler gar nicht erst gesendet werden. */
+export const schluesselPasst = (s: string) => /^sk-ant-[A-Za-z0-9_-]{20,300}$/.test(s.trim())
+
+/** Schlüssel in der Datenbank speichern; sie prüft ihn bei Anthropic. Wirft mit lesbarem Satz. */
+export async function schluesselSpeichern(anfrage: Anfrage, schluessel: string): Promise<{ geprueft: boolean }> {
+  const r = await anfrage("PUT", "/api/lebenswelt/trainme/chat/schluessel", { schluessel: schluessel.trim() })
+  const d = (r.daten || {}) as { geprueft?: boolean; fehler?: string }
+  if (r.status === 0) throw new Error("Keine Verbindung zur Lebenswelt. Bitte gleich noch einmal versuchen.")
+  if (r.status === 404) throw new Error("Die Lebenswelt Datenbank ist zu alt dafür. Bitte in Home Assistant aktualisieren.")
+  if (r.status !== 200) throw new Error(d.fehler || "Speichern ging nicht (HTTP " + r.status + ").")
+  return { geprueft: Boolean(d.geprueft) }
+}
+
+/** Schlüssel aus TrainMe entfernen. Gibt zurück, ob der Chat danach noch eingerichtet ist (Schlüssel in der Konfiguration). */
+export async function schluesselEntfernen(anfrage: Anfrage): Promise<{ eingerichtet: boolean }> {
+  const r = await anfrage("DELETE", "/api/lebenswelt/trainme/chat/schluessel")
+  const d = (r.daten || {}) as { eingerichtet?: boolean; fehler?: string }
+  if (r.status !== 200) throw new Error(d.fehler || "Entfernen ging nicht (HTTP " + (r.status || "ohne Verbindung") + ").")
+  return { eingerichtet: Boolean(d.eingerichtet) }
 }
 
 export const ART_NAME: Record<ChatWunsch["art"], string> = { app: "App", plan: "Plan", fehler: "Fehler", frage: "Frage", sonstiges: "Sonstiges" }

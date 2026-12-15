@@ -29,6 +29,7 @@ import { vorgemerktAnwenden } from "../logik/umstellen"
 import { datumText } from "./texte"
 import { kopplung, modus } from "./lebenswelt"
 import { entwickler, entwicklerSetzen } from "./entwickler"
+import { useChatSchluessel } from "./ChatSchluessel"
 
 export type Unterseite = null | "ziel" | "sport" | "orte" | "woche" | "koerper" | "ausnahmen" | "timer" | "sicherung" | "ueber" | "gesundheit" | "feedback" | "jahresplan" | "update" | "plan" | "lebenswelt" | "zusatz"
 
@@ -37,6 +38,7 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
   const [seite, setSeite] = useState<Unterseite>(props.start || null)
   const [vorOffen, setVorOffen] = useState(false)
   const [blockOffen, setBlockOffen] = useState(false)
+  const chat = useChatSchluessel()
   const teil = { profil, aendern: props.profilAendern }
   const zurueck = { text: "Profil", onClick: () => setSeite(null) }
 
@@ -153,12 +155,14 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
       </Gruppe>
       <Gruppe titel="App">
         <Zeile symbol={<SymKachel name="haus" />} titel="Lebenswelt" wert={modus() === "eingebettet" ? "eingebettet" : kopplung() ? "gekoppelt" : "nicht gekoppelt"} onClick={() => setSeite("lebenswelt")} />
+        {chat.zeile}
         <Zeile symbol={<SymKachel name="herz" />} titel="Gesundheitsdaten" wert={props.daten.gesundheit?.verbunden ? "verbunden" : "aus"} onClick={() => setSeite("gesundheit")} />
         <Zeile symbol={<SymKachel name="archiv" />} titel="Sicherung" onClick={() => setSeite("sicherung")} />
         {modus() === "eingebettet" ? null : <Zeile symbol={<SymKachel name="import" />} titel="App-Update" wert={props.update ? props.update.version + " verfügbar" : "Version " + __VERSION__} onClick={() => setSeite("update")} />}
         <Zeile symbol={<SymKachel name="sprechblase" />} titel="Feedback, Fehler, Ideen" onClick={() => setSeite("feedback")} />
         <Zeile symbol={<SymKachel name="info" />} titel="Über TrainMe und Quellen" onClick={() => setSeite("ueber")} />
       </Gruppe>
+      {chat.blatt}
       <Blatt offen={blockOffen} onClose={() => setBlockOffen(false)} titel="Neuen Block starten?">
         <p className="infokurz">Ab dieser Woche beginnt ein neuer Block mit 4 Aufbauwochen und einer Entlastungswoche. Die laufende Phase startet von vorn, der Jahresplan rückt nach hinten. Sinnvoll nach Urlaub oder Krankheit.</p>
         <button
