@@ -36,7 +36,7 @@ import Figur from "./Figur"
 import { wechselPause } from "../logik/wechsel"
 import { beidseitigLast, beidseitigVorschlag, freieGruppe, gelerntAus, grosseVier, hauptPausenZuKurz, heuteFaktor, messen, pausenKuerzen, restDauer, satzMinuten, schaetzung, supersatzVorschlag, umbauMin, weglassenVorschlag, zeitBudget } from "../logik/zeitplan"
 import { entwurfLesen, entwurfLoeschen, entwurfSchreiben, hatFortschritt } from "../logik/entwurf"
-import { bandhilfeMoeglich, hilfeAusLetztemMal, hilfeKg, hilfeText, hilfeVorschlag } from "../logik/bandhilfe"
+import { bandhilfeMoeglich, bandVorschlag, hilfeAusLetztemMal, hilfeBedarf, hilfeKg, hilfeText, hilfeVorschlag } from "../logik/bandhilfe"
 import { Kurve, kurvenPunkte } from "./Fortschritt"
 import { bestwert } from "../logik/spiel"
 import { Scheiben } from "./Scheiben"
@@ -1068,6 +1068,8 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
         const lasten = lastenAn(u, ort)
         const alle = saetze[i].every((s) => s.fertig)
         const zeigeRir = !reha && p.rolle !== "mobil" && p.rolle !== "ausdauer" && u.belastung !== "zeit" && u.belastung !== "distanz"
+        // Halteübungen: Reserve in Sekunden statt in Wiederholungen (Wunsch des Inhabers, eigene Übertragung)
+        const zeigeReserveS = !reha && p.rolle !== "mobil" && p.rolle !== "ausdauer" && u.belastung === "zeit"
         const zeigeSchmerz = reha && p.rolle !== "ausdauer"
         const form = formVon(p, saetze[i].length)
         const formWaehlbar = satzformVon({ ...v, saetze: saetze[i].length, topsatz: true }, undefined, u.belastung === "gewicht" && !reha && (p.rolle === "haupt" || p.rolle === "neben") && geraet !== "band") === "topsatz"
@@ -1280,6 +1282,51 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
                 })}
               </div>
             ) : null}
+            {(() => {
+              // Band als Widerstand: welche Farbe heute passt, als farbiger Knopf zum Übernehmen
+              if (geraet !== "band" || !offenerSatz) return null
+              const vor = bandVorschlag(u, lasten.length ? lasten : BANDFARBEN.map((_f, k) => k + 1), verlauf(daten, u.id, einheit.datum).slice(-1)[0]?.saetze, v.wdh_von, v.wdh_bis, v.rir)
+              const farbe = vor ? bandVonStufe(vor.stufe) : undefined
+              if (!vor || !farbe || offenerSatz.last === vor.stufe) return null
+              return (
+                <p className="anpassung hoch">
+                  <i className="bandpunkt gross" style={{ background: farbe.farbe }} aria-hidden="true" />
+                  <span>
+                    <b>Vorschlag: Band {farbe.name}.</b> {vor.grund}
+                    <button
+                      type="button"
+                      className="knopf klein bandvorschlag"
+                      onClick={() => {
+                        setSaetze(saetze.map((ss, x) => (x === i ? ss.map((y) => (y.fertig ? y : { ...y, last: vor.stufe })) : ss)))
+                        props.bandfarbe?.(u.id, farbe.id)
+                      }}
+                    >
+                      <i className="bandpunkt" style={{ background: farbe.farbe }} aria-hidden="true" />
+                      Band {farbe.name} nehmen
+                    </button>
+                  </span>
+                </p>
+              )
+            })()}
+            {(() => {
+              // Unterstützung: Lag man ohne Band unter der Vorgabe, steht das passende Band gleich da
+              if (!bandhilfeMoeglich(u) || daten.bandhilfe?.[u.id] || saetze[i].some((x) => x.fertig)) return null
+              const h = hilfeBedarf(verlauf(daten, u.id, einheit.datum).slice(-1)[0]?.saetze, v.wdh_von, v.rir, { uebung: u.id, koerper_kg: profil.koerpergewicht_kg, kg: (f) => hilfeKg(daten, f) })
+              const farbe = h ? BANDFARBEN.find((x) => x.id === h.farbe) : undefined
+              if (!h || !farbe) return null
+              return (
+                <p className="anpassung runter">
+                  <i className="bandpunkt gross" style={{ background: farbe.farbe }} aria-hidden="true" />
+                  <span>
+                    <b>Vorschlag: Band {farbe.name} zur Unterstützung.</b> Letztes Mal ohne Band höchstens {h.wdh} {h.wdh === 1 ? "Wiederholung" : "Wiederholungen"}, Ziel sind mindestens {v.wdh_von}. Das Band nimmt etwa {hilfeText(hilfeKg(daten, farbe.id)).replace("−", "")} ab.
+                    <button type="button" className="knopf klein bandvorschlag" onClick={() => hilfeWaehlen(i, farbe.id)}>
+                      <i className="bandpunkt" style={{ background: farbe.farbe }} aria-hidden="true" />
+                      Band {farbe.name} nehmen
+                    </button>
+                  </span>
+                </p>
+              )
+            })()}
             {bandhilfeMoeglich(u) ? (
               <div className="bandwahl" role="group" aria-label="Unterstützung mit Band">
                 <small>Unterstützung mit Band</small>
@@ -1373,6 +1420,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
                 {u.belastung === "wiederholungen" && saetze[i].some((s) => s.hilfe_kg) ? <span>Hilfe</span> : null}
                 {u.belastung === "gewicht" || u.belastung === "wiederholungen" ? <span>Wdh</span> : null}
                 {zeigeRir ? <span>im Tank</span> : null}
+                {zeigeReserveS ? <span>noch s</span> : null}
                 {zeigeSchmerz ? <span>Schmerz</span> : null}
                 {u.belastung === "distanz" ? <span className="breit">Lauf</span> : null}
                 <span className="hakenplatz" />
@@ -1416,6 +1464,18 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
                         {[0, 1, 2, 3, 4, 5].map((r) => (
                           <option key={r} value={r}>
                             {r === 5 ? "5+" : r}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {zeigeReserveS ? (
+                    <label className="mini">
+                      <select aria-label="Wie viele Sekunden du noch hättest halten können" value={s.reserve_s ?? ""} onChange={(e) => setSatz(i, k, { reserve_s: e.target.value === "" ? undefined : Number(e.target.value) })}>
+                        <option value="">–</option>
+                        {[0, 3, 5, 10, 15].map((r) => (
+                          <option key={r} value={r}>
+                            {r === 15 ? "15+" : r}
                           </option>
                         ))}
                       </select>

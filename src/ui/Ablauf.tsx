@@ -210,7 +210,8 @@ export default function Ablauf(props: { schritte: AblaufSchritt[]; plaetze: Plat
             </div>
           </>
         )}
-        {naechste && schritt.art !== "halten" ? <p className="hinweistext klein">Danach: {naechste.titel}</p> : null}
+        {/* Zeile bleibt immer stehen (notfalls leer), damit beim Wechsel der Schritte nichts springt */}
+        <p className="hinweistext klein ablaufdanach">{naechste && schritt.art !== "halten" ? "Danach: " + naechste.titel : "\u00a0"}</p>
       </div>
       <div className="ablauffuss">
         {schritt.art !== "wdh" ? (

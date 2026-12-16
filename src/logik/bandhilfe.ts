@@ -107,3 +107,58 @@ export function hilfeAusLetztemMal(
   const h = hilfeVorschlag(farbe, bester, wdh_von, wdh_bis, rir, rechnen)
   return h ? { ...h, wdh: bester.wdh } : null
 }
+
+/** Muster mit kleinen Muskeln: Wer ein Band zum ersten Mal nimmt, fängt dort mit dem leichtesten an */
+const KLEINE_MUSKELN = new Set(["schulter_seitlich", "schulter_gesund", "bizeps", "trizeps", "brust_iso", "nacken", "griff", "rotation", "anti_rotation", "abduktoren", "adduktoren", "wade", "mobilitaet_schulter"])
+
+/**
+ * Welches Band als Widerstand (Band ist die Last, Stufe 1 = leichtestes)? Aus dem letzten Mal: zu leicht (mehr
+ * Wiederholungen als vorgegeben oder zwei mehr im Tank) das nächststärkere, zu schwer das leichtere, sonst dasselbe.
+ * Beim ersten Mal das leichteste (kleine Muskeln) oder ein mittleres Band. Die Regeln sind dieselben wie bei der
+ * doppelten Progression mit Gewichten; für Bänder selbst gibt es dazu keine eigenen Studien (eigene Ableitung).
+ */
+export function bandVorschlag(
+  u: Pick<Uebung, "muster">,
+  stufen: number[],
+  letzte: Pick<Satz, "last" | "wdh" | "rir">[] | undefined,
+  wdh_von: number,
+  wdh_bis: number,
+  rir: number,
+): { stufe: number; grund: string } | null {
+  if (!stufen.length) return null
+  const mit = (letzte || []).filter((s) => !!s.last && s.wdh > 0)
+  if (mit.length) {
+    const band = Math.max(...mit.map((s) => s.last as number))
+    const bester = mit.filter((s) => s.last === band).reduce((a, b) => (b.wdh > a.wdh ? b : a))
+    const i = Math.max(0, stufen.findIndex((x) => x >= band))
+    const wdh = bester.wdh + (bester.wdh === 1 ? " Wiederholung" : " Wiederholungen")
+    if ((bester.wdh > wdh_bis || bester.rir >= rir + 2) && i < stufen.length - 1) return { stufe: stufen[i + 1], grund: "Letztes Mal " + wdh + " mit " + bester.rir + " im Tank: heute das stärkere Band." }
+    if (bester.wdh < wdh_von && bester.rir <= rir && i > 0) return { stufe: stufen[i - 1], grund: "Letztes Mal nur " + wdh + ": heute das leichtere Band." }
+    return { stufe: stufen[i], grund: "Gleiches Band wie beim letzten Mal." }
+  }
+  const klein = KLEINE_MUSKELN.has(u.muster)
+  return klein ? { stufe: stufen[0], grund: "Erstes Mal, kleine Muskeln: mit dem leichtesten Band anfangen." } : { stufe: stufen[Math.floor((stufen.length - 1) / 2)], grund: "Erstes Mal: mit einem mittleren Band anfangen." }
+}
+
+/**
+ * Braucht man bei Klimmzug oder Dips ein Band zur Unterstützung? Aus dem besten Satz ohne Band beim letzten Mal: Lag
+ * er unter der Vorgabe, rechnet die Schätzformel (Epley mit Reserve) aus, wie viel Hilfe für die untere Grenze nötig
+ * ist, und schlägt das schwächste Band vor, das so viel abnimmt. Nur mit bekanntem Körpergewicht.
+ */
+export function hilfeBedarf(
+  letzte: Pick<Satz, "wdh" | "rir" | "hilfe_band">[] | undefined,
+  wdh_von: number,
+  rir: number,
+  rechnen: { uebung: string; koerper_kg?: number; kg: (farbe: string) => number },
+): { farbe: string; wdh: number } | null {
+  const koerper = rechnen.koerper_kg
+  if (!koerper || koerper <= 0 || !GANZES_GEWICHT.test(rechnen.uebung)) return null
+  const ohne = (letzte || []).filter((s) => !s.hilfe_band && s.wdh > 0)
+  if (!ohne.length) return null
+  const bester = ohne.reduce((a, b) => (b.wdh > a.wdh ? b : a))
+  if (bester.wdh >= wdh_von) return null
+  const max = koerper * (1 + (bester.wdh + (bester.rir ?? 0)) / 30)
+  const noetig = koerper - max / (1 + (wdh_von + rir) / 30)
+  const farbe = HILFE_FARBEN.find((f) => rechnen.kg(f) >= noetig - 2) ?? HILFE_FARBEN[HILFE_FARBEN.length - 1]
+  return { farbe, wdh: bester.wdh }
+}

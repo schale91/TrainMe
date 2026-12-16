@@ -401,8 +401,11 @@ const seitstuetzT = (k: Stuetz): Haltung => {
 
 
 // ---------------------------------------------------------------- Dips
-// Stütz auf den Holmen: oben Arme gestreckt senkrecht unter den Schultern, unten Oberarme waagerecht nach hinten,
-// Unterarme senkrecht. Der Oberkörper ist 20 bis 30 Grad vorgeneigt, die Füße gekreuzt hinter dem Körper.
+// Stütz auf den Holmen: oben Arme gestreckt senkrecht unter den Schultern, unten Oberarme waagerecht nach hinten.
+// Die Schultern sinken vor allem senkrecht ab und wandern nur wenige Zentimeter vor die Hände, die Unterarme neigen
+// sich dafür etwas nach hinten (Ellbogen hinter dem Handgelenk). Der Oberkörper neigt sich beim Absenken weiter
+// vor, die Füße gekreuzt hinter dem Körper. Wunsch des Inhabers (16.12.2026): Vorher wanderte die Figur um eine
+// ganze Oberarmlänge nach vorn und sank kaum, das sah nach vor und zurück statt hoch und runter aus.
 /** Handflächenmarke auf den Holmen (Barren etwa hüfthoch für die Figur), halber Griffabstand */
 const HOLM_Y = 1.0
 const DIP_HAND = 0.24
@@ -416,7 +419,7 @@ const dipHaltung = (kipp: number, schulter: P3, ell: boolean, handX = DIP_HAND, 
     const n = s === 1 ? "l" : "r"
     const hand: P3 = [s * handX, HOLM_Y, 0]
     ziele[`hand_${n}`] = { pos: hand }
-    // unten: Ellbogen leicht nach außen hinten (aussen), Unterarm senkrecht über der Hand
+    // unten: Ellbogen leicht nach außen hinten (aussen), Unterarm schräg zur Hand
     if (ell) ziele[`ellbogen_${n}`] = { pos: ellbogenKreis([s * SCHULTER_X, schulter[1], schulter[2]], hand, [s * aussen, 0, -1]) }
   }
   return H(
@@ -426,10 +429,18 @@ const dipHaltung = (kipp: number, schulter: P3, ell: boolean, handX = DIP_HAND, 
   )
 }
 const DIP_DX = DIP_HAND - SCHULTER_X
-/** oben: Schultern senkrecht über den Händen, 25 Grad vorgeneigt */
-const DIP_OBEN = dipHaltung(25, [0, HOLM_Y + Math.sqrt(0.497 ** 2 - DIP_DX ** 2), 0], false)
-/** unten: Oberarm waagerecht (Ellbogen auf Schulterhöhe), Schultern um die Oberarmlänge vor den Händen */
-const DIP_UNTEN = dipHaltung(30, [0, HOLM_Y + UNTERARM - 0.005, Math.sqrt(OBERARM ** 2 - (DIP_DX - 0.005) ** 2) - 0.005], true)
+/**
+ * Schulter unten: Oberarm waagerecht (Ellbogen auf Schulterhöhe, über der Hand nach außen), Schulter „vorn“ Meter vor
+ * den Händen. Der Ellbogen liegt dann eine Oberarmlänge hinter der Schulter, der Unterarm reicht schräg zur Hand.
+ */
+const dipUnten = (dx: number, vorn: number): P3 => {
+  const ez = vorn - Math.sqrt(OBERARM ** 2 - (dx - 0.005) ** 2)
+  return [0, HOLM_Y + Math.sqrt(UNTERARM ** 2 - ez * ez) - 0.005, vorn]
+}
+/** oben: Schultern senkrecht über den Händen, 20 Grad vorgeneigt */
+const DIP_OBEN = dipHaltung(20, [0, HOLM_Y + Math.sqrt(0.497 ** 2 - DIP_DX ** 2), 0], false)
+/** unten: Oberarm waagerecht, Schultern 7 cm vor den Händen, Oberkörper 35 Grad vorgeneigt */
+const DIP_UNTEN = dipHaltung(35, dipUnten(DIP_DX, 0.07), true)
 /** Füße unten abgestellt: aufrecht zwischen den Holmen, Hände bleiben auf den Holmen */
 const DIP_STEHEN: Haltung = H(
   { ...B("schulter", [-6, 14, 0]), ...B("ellbogen", [20, HAMMER]), ...FAUST, ...B("huefte", [4, 4, -5, 5]), ...B("knie", [8]) },
@@ -442,7 +453,7 @@ export const dipPaar = (kipp: number, handX: number, aussen: number): { o: Haltu
   const dx = handX - SCHULTER_X
   return {
     o: dipHaltung(kipp, [0, HOLM_Y + Math.sqrt(0.497 ** 2 - dx * dx), 0], false, handX),
-    u: dipHaltung(kipp + 4, [0, HOLM_Y + UNTERARM - 0.005, Math.sqrt(OBERARM ** 2 - (dx - 0.005) ** 2) - 0.005], true, handX, aussen),
+    u: dipHaltung(kipp + 4, dipUnten(dx, 0.05), true, handX, aussen),
     holme: { art: "barren", an: "hand_r", breit: handX },
   }
 }

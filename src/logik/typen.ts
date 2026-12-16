@@ -382,6 +382,8 @@ export interface PlanUebung {
   prozent?: [number, number]
   /** Übung, deren Maximum die Prozentangabe meint (z. B. Kniebeuge für Pin Squat) */
   basis?: string
+  /** Wiederholungen je Satz als Anteil der Maximalzahl im letzten Test (0 bis 1, z. B. Klimmzüge); Test unter basis */
+  max_wdh?: [number, number]
   /** Wiederholungen im Tank laut Plan (aus RPE: 10 − RPE) */
   rir?: number
   pause_s?: number
@@ -524,6 +526,11 @@ export interface Satz {
   wdh: number
   rir: number
   sekunden?: number
+  /**
+   * Halteübung: wie viele Sekunden man noch hätte halten können („Sekunden im Tank“). Für Halteübungen gibt es keine
+   * geprüfte Skala wie die RIR für Wiederholungen; das ist eine eigene Übertragung und nur zum Mitschreiben.
+   */
+  reserve_s?: number
   /** Reha: Schmerz während des Satzes, 0 bis 10 */
   schmerz?: number
   /** Topsatz (schwerster Satz) oder Back-off-Satz danach; ohne Angabe: gleiche Sätze */

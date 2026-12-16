@@ -121,6 +121,29 @@ stehend und Trizeps über Kopf bleiben im Plan; unter niedriger Decke tauscht ma
 
 **Turnübungen mit Anleitung und Figur (ab 0.51, Wunsch des Inhabers vom 15.12.2026).** Tuck Front Lever, Explosiver Klimmzug und False-Grip-Hang liefen bis 0.50 als freie Übungen ohne Anleitung; der explosive Klimmzug fragte dadurch sogar nach einem Gewicht. Jetzt haben sie eigene Katalogeinträge (`front_lever_tuck`, `klimmzug_explosiv` als Körpergewichtsübung, `false_grip_hang` an Ringen oder Stange) und Figuren an der Stange. Laufende Pläne übernehmen das über Fassung 4 automatisch für die offenen Tage. Die Technikhinweise sind übliches Trainerwissen, keine Studienergebnisse. Die übrigen freien Übungen des Plans (Handstand im Winkel, Ringstütz, Muscle-up-Stufen, schwerere Front-Lever-Stufen) folgen.
 
+**Supersätze, Klimmzüge und Halteübungen (ab 0.57, Wünsche des Inhabers vom 16.12.2026).**
+- Gleiche Satzzahl im Supersatz: Ob die beiden Übungen gleich viele Sätze haben, wurde nie untersucht; gezählt werden
+  die Sätze je Muskel und Woche (Schoenfeld et al. 2017, Pelland et al. 2025). Die Angleichung ist eine praktische,
+  eigene Entscheidung: Kleine, wenig ermüdende Übungen (Face Pull, Flys, Seitheben, Knieheben) bekommen die höhere
+  Zahl; wo der Plan bewusst gekürzt hat (schwere Beine, Hauptübung, Phase 4), gilt die kleinere. Der Klimmzug-Test
+  steht allein, nicht im Supersatz, damit er frisch ist.
+- Klimmzüge aus der Maximalzahl: Vorher stand nur „50 bis 60 % deiner Maximalzahl“ da und die App belegte die Mitte von
+  1 bis 10 (6) vor; bei 3 im Test war das unmöglich. Jetzt rechnen sich die Wiederholungen je Satz aus dem besten Satz
+  ohne Band der letzten sechs Wochen (bei 3 also 1 bis 2). Etwa die Hälfte der möglichen Wiederholungen steigert die
+  Zahl mindestens so gut wie Sätze nahe am Versagen (Sánchez-Moreno et al. 2020, kleine randomisierte Studie mit
+  Geübten, die etwa 16 schafften; mäßiger bis schwacher Beleg, für Anfänger übertragen); dass Kraft nicht das Versagen
+  braucht, ist gut belegt (Vieira et al. 2021, Robinson et al. 2024). Die Negativen bei sehr wenigen Klimmzügen sind übliche Praxis, kein Studienergebnis.
+- Reihenfolge Mittwoch: Klimmzüge kommen vor dem Latzug. Übungen für dieselben Muskeln später in der Einheit schaffen
+  weniger Wiederholungen (Übersicht Simão et al. 2012, mäßiger Beleg).
+- Reserve in Sekunden bei Halteübungen: Die RIR-Skala ist nur für Wiederholungen geprüft (Zourdos et al. 2016, Helms et
+  al. 2016, Halperin et al. 2022). „Sekunden im Tank“ (0, 3, 5, 10, 15+) ist eine eigene Übertragung und wird nur
+  mitgeschrieben, nicht zum Rechnen benutzt. Ziel „etwa 3 bis 5 Sekunden im Tank“ ist eigene Ableitung aus „nah am
+  Maximum, nie bis zum Abbruch“.
+- Bandvorschlag: Bei Übungen mit Band als Widerstand schlägt TrainMe eine Farbe vor (erstes Mal: leichtestes Band bei
+  kleinen Muskeln, sonst ein mittleres; danach wie die doppelte Progression: zu leicht stärker, zu schwer leichter).
+  Bei Klimmzug und Dips mit zu wenigen Wiederholungen ohne Band rechnet die Schätzformel (Epley mit Reserve) die nötige
+  Hilfe aus. Für Bänder gibt es dazu keine eigenen Studien; die Regeln sind übertragen (eigene Ableitung).
+
 ### Warum diese Übung?
 
 Jeder Platz speichert die Gründe der Auswahl: Platz in der Vorlage, Ersatzmuster, Schwachstelle aus den Tests,
@@ -260,7 +283,7 @@ Das fotorealistische Modell ist lizenziert und liegt deshalb nicht im öffentlic
 
 ## 7. Pausentimer
 
-Nach jedem abgehakten Satz läuft die Pause. In der Android-App übernimmt ein Vordergrunddienst: Restzeit in der Benachrichtigung (auch auf dem Sperrbildschirm) und, wenn erlaubt, als verschiebbare Uhr über allen anderen Apps. Am Ende klingelt und vibriert es.
+Nach jedem abgehakten Satz läuft die Pause. In der Android-App übernimmt ein Vordergrunddienst: Restzeit in der Benachrichtigung (auch auf dem Sperrbildschirm) und, wenn erlaubt, als verschiebbare Uhr über allen anderen Apps. Am Ende klingelt und vibriert es. Ist man dabei nicht in TrainMe (ab 0.57), bleibt die Uhr grün mit „Pause vorbei“ stehen und zählt hoch, wie lange die Pause schon vorbei ist, bis man TrainMe wieder öffnet (Tippen auf die Uhr öffnet TrainMe); nach 15 Minuten verschwindet sie von selbst. Ist TrainMe offen, verschwindet sie wie bisher nach kurzem „Los!“.
 
 ## 7a. Chat mit Claude im Training (ab 0.50)
 
@@ -281,6 +304,10 @@ Nur mit Lebenswelt und nur für den Inhaber: oben rechts im Training ein Sprechb
 
 ## Quellen
 
+- Sánchez-Moreno M et al. (2020): Effects of Velocity Loss During Body Mass Prone-Grip Pull-up Training on Strength and Endurance Performance. *Journal of Strength and Conditioning Research* 34(4), 911–917.
+- Vieira AF et al. (2021): Effects of Resistance Training Performed to Failure or Not to Failure on Muscle Strength, Hypertrophy, and Power Output: A Systematic Review With Meta-Analysis. *Journal of Strength and Conditioning Research* 35(4), 1165–1175.
+- Robinson ZP et al. (2024): Exploring the Dose–Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions. *Sports Medicine* 54, 2209–2231.
+- Simão R et al. (2012): Exercise Order in Resistance Training. *Sports Medicine* 42(3), 251–265.
 - Zourdos MC et al. (2016): Novel Resistance Training–Specific Rating of Perceived Exertion Scale Measuring Repetitions in Reserve. *Journal of Strength and Conditioning Research* 30(1), 267–275.
 - Helms ER et al. (2016): Application of the Repetitions in Reserve-Based Rating of Perceived Exertion Scale for Resistance Training. *Strength and Conditioning Journal* 38(4), 42–49.
 - Robinson ZP et al. (2024): Exploring the Dose–Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions. *Sports Medicine* 54, 2209–2231. Kernaussage: Muskelaufbau profitiert von Sätzen nah am Versagen, Kraft eher von der Last.

@@ -2549,13 +2549,19 @@ select.ampel.rot {
   font-size: 0.75rem;
   opacity: 0.6;
 }
+/* Phase unter der Figur: feste zwei Zeilen, damit darunter nichts springt */
 .dehnphase {
   margin: 0 0 8px;
   text-align: center;
   font-size: 0.9rem;
   color: var(--text2, inherit);
   font-variant-numeric: tabular-nums;
-  min-height: 1.3em;
+  line-height: 1.3em;
+  height: 2.6em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 /* ---------- Plan umstellen ---------- */
@@ -3611,6 +3617,16 @@ h2,
   box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.35);
   flex: none;
 }
+.bandpunkt.gross {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+}
+.bandvorschlag .bandpunkt {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
 .bandgewaehlt {
   font-weight: 600;
 }
@@ -4123,7 +4139,8 @@ h2,
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* oben ausrichten: ändert sich weiter unten etwas (Knopf statt Zahl), springt oben nichts */
+  justify-content: flex-start;
   text-align: center;
   gap: 6px;
   max-width: 560px;
@@ -4146,9 +4163,17 @@ h2,
 .ablauf.seitenwechsel .ablaufart {
   color: var(--gold);
 }
+/* Untertitel im Ablauf: immer zwei Zeilen hoch, auch wenn nur eine gefüllt ist, damit die Figur nicht springt */
 .ablauftext {
   color: var(--leise);
   margin: 0 0 6px;
+  width: 100%;
+  line-height: 1.3em;
+  height: 2.6em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .ablaufzahl {
   font-family: var(--titelschrift);
@@ -4201,6 +4226,12 @@ h2,
   max-width: min(100%, 46vh, 420px);
 }
 /* Tipp zur Übung: immer genau drei Zeilen hoch, damit nichts darunter springt */
+.ablaufdanach {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
 .ablauftipp {
   all: unset;
   box-sizing: border-box;
