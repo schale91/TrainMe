@@ -115,6 +115,9 @@ interface Mehr {
   hinweis?: string
   warm?: string
   text?: string
+  /** Wiederholungen als Anteil der Maximalzahl im letzten Test, Test unter basis */
+  maxWdh?: [number, number]
+  basis?: string
 }
 
 function ue(id: string, name: string, saetze: number, von: number, bis: number, m: Mehr = {}): PlanUebung {
@@ -125,6 +128,8 @@ function ue(id: string, name: string, saetze: number, von: number, bis: number, 
   if (m.hinweis) u.hinweis = m.hinweis
   if (m.warm) u.aufwaermsaetze = m.warm
   if (m.text) u.wdh_text = m.text
+  if (m.maxWdh) u.max_wdh = m.maxWdh
+  if (m.basis) u.basis = m.basis
   return u
 }
 
@@ -301,14 +306,14 @@ function handstand(w: Woche, saetze: number): PlanUebung[] {
   // Decke zu niedrig für den gestreckten Handstand: im Winkel, Füße auf Box oder Bank (braucht etwa 1,40 m)
   if (!passt(w, "handstand_halten_wand")) {
     const RAUM = " Der gestreckte Handstand passt nicht unter deine Decke: Das hier hält Schultern und Handgelenke bereit. Frei üben kannst du ihn nur draußen oder in einem höheren Raum."
-    if (w.teil === 1) return [halten(undefined, "Handstand im Winkel (Füße auf der Box)", s, steig(w, 20, 5, 30), { gruppe: "S", hinweis: "Hände schulterbreit am Boden, Füße auf Box oder Bank, Hüfte über die Schultern schieben, Arme gestreckt. Vorher 1 bis 2 Minuten Handgelenke vorbereiten." + RAUM })]
-    if (w.teil === 2) return [halten(undefined, "Handstand im Winkel (Füße auf der Box)", s, steig(w, 30, 5, 40), { gruppe: "S", hinweis: "Rumpf so senkrecht wie möglich, Schultern weit nach oben schieben." + RAUM })]
-    return [halten(undefined, "Handstand im Winkel mit Gewichtsverlagerung", s, w.phase === 2 ? steig(w, 20, 5, 30) : 30, { gruppe: "S", hinweis: "Im Winkel das Gewicht langsam von einer Hand auf die andere verlagern, die entlastete Hand bleibt am Boden oder hebt kurz ab." + RAUM })]
+    if (w.teil === 1) return [halten("handstand_winkel_box", "Handstand im Winkel (Füße auf der Box)", s, steig(w, 20, 5, 30), { gruppe: "S", hinweis: "Hände schulterbreit am Boden, Füße auf Box oder Bank, Hüfte über die Schultern schieben, Arme gestreckt. Vorher 1 bis 2 Minuten Handgelenke vorbereiten." + RAUM })]
+    if (w.teil === 2) return [halten("handstand_winkel_box", "Handstand im Winkel (Füße auf der Box)", s, steig(w, 30, 5, 40), { gruppe: "S", hinweis: "Rumpf so senkrecht wie möglich, Schultern weit nach oben schieben." + RAUM })]
+    return [halten("handstand_winkel_verlagern", "Handstand im Winkel mit Gewichtsverlagerung", s, w.phase === 2 ? steig(w, 20, 5, 30) : 30, { gruppe: "S", hinweis: "Im Winkel das Gewicht langsam von einer Hand auf die andere verlagern, die entlastete Hand bleibt am Boden oder hebt kurz ab." + RAUM })]
   }
   if (w.teil === 1) return [halten("handstand_halten_wand", "Handstand an der Wand", s, steig(w, 30, 5, 40), { gruppe: "S", hinweis: "Brust zur Wand, gerade Linie. Vorher 1 bis 2 Minuten Handgelenke vorbereiten und den Radschlag-Abgang üben." })]
   if (w.teil === 2) return [halten("handstand_halten_wand", "Handstand an der Wand", s, steig(w, 40, 5, 45), { gruppe: "S", hinweis: "Brust zur Wand. Fersen und Zehen abwechselnd kurz von der Wand lösen." })]
   const frei = w.phase === 2 ? steig(w, 6, 2, 10) : w.phase === 3 ? steig(w, 8, 2, 15) : 15
-  return [halten(undefined, "Handstand frei (Kick-ups)", Math.max(3, s + 1), frei, { gruppe: "S", pause: 40, hinweis: "Freie Sekunden sammeln: Jeder Versuch zählt, Ziel sind zusammen 30 bis 90 Sekunden. Abgang über den Radschlag. Wenn es heute nicht klappt, an die Wand (Brust zur Wand, 45 Sekunden)." })]
+  return [halten("handstand_frei", "Handstand frei (Kick-ups)", Math.max(3, s + 1), frei, { gruppe: "S", pause: 40, hinweis: "Freie Sekunden sammeln: Jeder Versuch zählt, Ziel sind zusammen 30 bis 90 Sekunden. Abgang über den Radschlag. Wenn es heute nicht klappt, an die Wand (Brust zur Wand, 45 Sekunden)." })]
 }
 
 function lSitz(w: Woche): PlanUebung {
@@ -319,8 +324,8 @@ function lSitz(w: Woche): PlanUebung {
 function frontLever(w: Woche, saetze: number): PlanUebung {
   const s = saetzeIn(w, saetze)
   if (w.phase === 1) return halten("front_lever_tuck", "Tuck Front Lever", s, steig(w, 8, 2, w.teil === 1 ? 12 : 15), { gruppe: "S", pause: 60, hinweis: "An Stange oder Ringen, Arme gestreckt, Knie zur Brust, Rücken waagerecht." })
-  if (w.phase === 4) return halten(undefined, "Front Lever (schwerste saubere Stufe)", Math.max(2, s - 1), 8, { gruppe: "S", pause: 75, hinweis: "Advanced Tuck, ein Bein gestreckt oder gegrätscht: die schwerste Stufe, die 6 bis 10 Sekunden sauber hält." })
-  return halten(undefined, "Advanced Tuck Front Lever", s, steig(w, 5, 1, w.phase === 2 ? 8 : 12), { gruppe: "S", pause: 60, hinweis: "Rücken flach, Hüfte offen. Ab 3 × 10 bis 15 Sekunden sauber: ein Bein strecken." })
+  if (w.phase === 4) return halten("front_lever_stufe", "Front Lever (schwerste saubere Stufe)", Math.max(2, s - 1), 8, { gruppe: "S", pause: 75, hinweis: "Advanced Tuck, ein Bein gestreckt oder gegrätscht: die schwerste Stufe, die 6 bis 10 Sekunden sauber hält." })
+  return halten("front_lever_advanced_tuck", "Advanced Tuck Front Lever", s, steig(w, 5, 1, w.phase === 2 ? 8 : 12), { gruppe: "S", pause: 60, hinweis: "Rücken flach, Hüfte offen. Ab 3 × 10 bis 15 Sekunden sauber: ein Bein strecken." })
 }
 
 /** Übungen auf dem Weg zum Muscle-up, je nach Teil */
@@ -336,26 +341,26 @@ function muscleUp(w: Woche, donnerstag: boolean): PlanUebung[] {
   const t = tief(w)
   const DECKE = " Kommt der Kopf über der Stange der Decke nahe, an tief gehängten Ringen ziehen (Ringe zur Brust)."
   const TIEF = "Ringe etwa auf Brusthöhe hängen, damit der Kopf im Stütz unter der Decke bleibt. "
-  if (w.phase === 1) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, langsam vom Zug in den Stütz drehen. Ohne Gewicht eintragen."), hang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen." + (t ? DECKE : ""), "klimmzug_explosiv"), hang(2)]
+  if (w.phase === 1) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, langsam vom Zug in den Stütz drehen. Ohne Gewicht eintragen.", "muscle_up_uebergang_tief"), hang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen." + (t ? DECKE : ""), "klimmzug_explosiv"), hang(2)]
   if (w.teil === 3)
     return donnerstag
-      ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, so wenig Beinhilfe wie möglich. Ohne Gewicht eintragen.")]
-      : [t ? frei("Explosiver Klimmzug an den Ringen", 3, 3, 3, "Ringe so hängen, dass über dem Kopf Platz bleibt. Explosiv ziehen, bis die Ringe an der Brust sind. Ohne Gewicht eintragen.") : frei("Brust-zur-Stange-Klimmzug", 3, 3, 3, "Explosiv ziehen, bis die Brust die Stange berührt. Ohne Gewicht eintragen."), hang(2)]
-  if (w.teil === 4) return donnerstag ? [frei("Negativ-Muscle-up", 3, 2, 2, (t ? TIEF + "Knie anwinkeln. " : "") + "Aus dem Stütz in 3 bis 5 Sekunden kontrolliert durch den Übergang ablassen. Ohne Gewicht eintragen.")] : [frei("False-Grip-Klimmzug an den Ringen", 3, 3, 3, "Bis die Ringe an der Brust sind. Ohne Gewicht eintragen.")]
+      ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, so wenig Beinhilfe wie möglich. Ohne Gewicht eintragen.", "muscle_up_uebergang_tief")]
+      : [t ? frei("Explosiver Klimmzug an den Ringen", 3, 3, 3, "Ringe so hängen, dass über dem Kopf Platz bleibt. Explosiv ziehen, bis die Ringe an der Brust sind. Ohne Gewicht eintragen.", "klimmzug_explosiv_ringe") : frei("Brust-zur-Stange-Klimmzug", 3, 3, 3, "Explosiv ziehen, bis die Brust die Stange berührt. Ohne Gewicht eintragen.", "klimmzug_brust_zur_stange"), hang(2)]
+  if (w.teil === 4) return donnerstag ? [frei("Negativ-Muscle-up", 3, 2, 2, (t ? TIEF + "Knie anwinkeln. " : "") + "Aus dem Stütz in 3 bis 5 Sekunden kontrolliert durch den Übergang ablassen. Ohne Gewicht eintragen.", "muscle_up_negativ")] : [frei("False-Grip-Klimmzug an den Ringen", 3, 3, 3, "Bis die Ringe an der Brust sind. Ohne Gewicht eintragen.", "klimmzug_false_grip")]
   if (t) {
     const RAUM = " Den Muscle-up aus dem freien Hang gibt deine Decke nicht her: Dafür braucht es draußen eine Stange oder einen höheren Raum."
-    if (w.teil === 5) return [frei("Ring-Muscle-up an tiefen Ringen (mit Fußhilfe)", 4, 2, 2, TIEF + "Start im Kniestand, die Füße helfen nur so viel wie nötig. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen." + RAUM)]
-    return [frei("Ring-Muscle-up an tiefen Ringen", w.phase === 4 ? 3 : 4, 1, 2, TIEF + "Start im Kniestand oder Sitz aus dem False Grip, mit so wenig Fußhilfe wie möglich. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen." + RAUM)]
+    if (w.teil === 5) return [frei("Ring-Muscle-up an tiefen Ringen (mit Fußhilfe)", 4, 2, 2, TIEF + "Start im Kniestand, die Füße helfen nur so viel wie nötig. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen." + RAUM, "muscle_up_tief_fusshilfe")]
+    return [frei("Ring-Muscle-up an tiefen Ringen", w.phase === 4 ? 3 : 4, 1, 2, TIEF + "Start im Kniestand oder Sitz aus dem False Grip, mit so wenig Fußhilfe wie möglich. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen." + RAUM, "muscle_up_tief")]
   }
-  if (w.teil === 5) return [frei("Ring-Muscle-up (mit Hilfe)", 4, 2, 2, "Mit Fußhilfe oder leichtem Absprung. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen.")]
-  return [frei("Ring-Muscle-up", w.phase === 4 ? 3 : 4, 1, 2, "Strikt aus dem False-Grip-Hang, sonst mit so wenig Hilfe wie möglich. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen.")]
+  if (w.teil === 5) return [frei("Ring-Muscle-up (mit Hilfe)", 4, 2, 2, "Mit Fußhilfe oder leichtem Absprung. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen.", "muscle_up_ringe_hilfe")]
+  return [frei("Ring-Muscle-up", w.phase === 4 ? 3 : 4, 1, 2, "Strikt aus dem False-Grip-Hang, sonst mit so wenig Hilfe wie möglich. Höchstens 3 bis 5 Qualitätsversuche. Ohne Gewicht eintragen.", "muscle_up_ringe")]
 }
 
 function ringstuetz(w: Woche): PlanUebung {
   // Der Stütz selbst braucht wenig Höhe, wenn die Ringe tief hängen
   const TIEF = passt(w, "dips_schlingentrainer") ? "" : " Ringe etwa auf Hüfthöhe hängen und die Knie anwinkeln, dann bleibt der Kopf unter der Decke."
   if (w.phase >= 3) return ue("dips_schlingentrainer", "Ring-Dips", saetzeIn(w, 3), 5, 8, { rir: 2, gruppe: "S", pause: 60, hinweis: "Ringe eng am Körper, oben nach außen drehen. Nur so tief, wie die Schulter es schmerzfrei mitmacht." + TIEF })
-  return halten(undefined, "Ringstütz", saetzeIn(w, 3), steig(w, 20, 5, 30), { gruppe: "S", hinweis: (w.teil === 1 ? "Arme gestreckt, Ringe ruhig am Körper." : "Arme gestreckt, Ringe oben leicht nach außen drehen.") + TIEF })
+  return halten("ring_stuetz", "Ringstütz", saetzeIn(w, 3), steig(w, 20, 5, 30), { gruppe: "S", hinweis: (w.teil === 1 ? "Arme gestreckt, Ringe ruhig am Körper." : "Arme gestreckt, Ringe oben leicht nach außen drehen.") + TIEF })
 }
 
 // ---------- Sprünge (Montag eher hoch, Freitag eher weit, einbeinig und seitlich) ----------
@@ -462,10 +467,20 @@ function spruengeFreitagHoch(w: Woche): PlanUebung[] {
 
 // ---------- Die fünf Tage ----------
 
-const paar = (g: string, a: PlanUebung, b: PlanUebung, pause: number): PlanUebung[] => [
-  { ...a, gruppe: g, pause_s: pause },
-  { ...b, gruppe: g, pause_s: pause },
-]
+/**
+ * Supersatz: beide Übungen abwechselnd, mit gleich vielen Sätzen (Wunsch des Inhabers, 16.12.2026). Welche Zahl gilt,
+ * ist eine praktische Entscheidung, keine Studienfrage (gezählt werden die Sätze je Muskel und Woche, Schoenfeld 2017,
+ * Pelland 2025; gleiche oder ungleiche Satzzahl im Supersatz wurde nie verglichen). Eigene Ableitung: „mehr“ hebt die
+ * kleine, wenig ermüdende Übung auf die höhere Zahl (Face Pull, Flys, Seitheben); „weniger“ behält eine bewusste
+ * Kürzung bei (schwere Beine, Hauptübung, Phase 4).
+ */
+const paar = (g: string, a: PlanUebung, b: PlanUebung, pause: number, zahl: "mehr" | "weniger" = "mehr"): PlanUebung[] => {
+  const n = zahl === "mehr" ? Math.max(a.saetze, b.saetze) : Math.min(a.saetze, b.saetze)
+  return [
+    { ...a, saetze: n, gruppe: g, pause_s: pause },
+    { ...b, saetze: n, gruppe: g, pause_s: pause },
+  ]
+}
 
 const TEMPO_WADE = "Schwer und langsam: 3 Sekunden hoch, 3 Sekunden runter, volle Bewegung. Das baut die Achillessehne für Laufen und Springen auf."
 const DROP = "Letzter Satz als Dropsatz: zweimal Gewicht senken und ohne Pause weiter."
@@ -484,6 +499,12 @@ const KLIMMZUG_SCHWER = (p: number) =>
   " Wiederholungen liegen; sind alle am oberen Ende sauber, 2 kg mehr."
 
 const KLIMMZUG_ANTEIL = (w: Woche) => (w.phase === 1 ? "50 bis 60 %" : w.phase === 4 ? "etwa 60 %" : "60 bis 70 %") + " deiner Maximalzahl"
+/**
+ * Dieselben Anteile als Zahl: Die Wiederholungen je Satz rechnen sich aus dem letzten Test (bei 3 Klimmzügen 1 bis 2).
+ * Etwa die Hälfte der möglichen Wiederholungen je Satz steigert die Zahl mindestens so gut wie Sätze nahe am
+ * Versagen (Sánchez-Moreno et al. 2020, kleine randomisierte Studie mit Geübten, Abbruch bei 25 statt 50 % Geschwindigkeitsverlust).
+ */
+const KLIMMZUG_ZAHL = (w: Woche): [number, number] => (w.phase === 1 ? [0.5, 0.6] : w.phase === 4 ? [0.6, 0.6] : [0.6, 0.7])
 
 function tagA(w: Woche): PlanUebung[] {
   const r = reserve(w)
@@ -494,7 +515,7 @@ function tagA(w: Woche): PlanUebung[] {
   const schraeg = ue("schraegbankdruecken_kh", "Schrägbankdrücken mit Kurzhanteln", saetzeIn(w, p === 4 ? 2 : 3), p === 2 || p === 4 ? 6 : 8, p === 2 || p === 4 ? 10 : 12, { rir: Math.max(1, r - 1), warm: "1" })
   const wade = ue("wadenheben", "Wadenheben einbeinig", saetzeIn(w, p === 4 ? 2 : 3), p === 2 ? 6 : 8, p === 2 ? 8 : 10, { rir: Math.max(1, r), hinweis: TEMPO_WADE })
   const seit = ue("seitheben_kabel_einarmig", "Seitheben am Kabel", saetzeIn(w, 3), 12, p === 3 ? 20 : 15, { rir: Math.max(0, r - 1) })
-  const aus: PlanUebung[] = [...handstand(w, 4), lSitz(w), ...spruengeMontag(w), ...hauptuebung(w, "kniebeuge"), ...paar("A", klimm, schraeg, 90)]
+  const aus: PlanUebung[] = [...handstand(w, 4), lSitz(w), ...spruengeMontag(w), ...hauptuebung(w, "kniebeuge"), ...(klimmzugTest(w.nr) ? [{ ...klimm, pause_s: 180 }, { ...schraeg, pause_s: 90 }] : paar("A", klimm, schraeg, 90, "weniger"))]
   if (p === 1 || p === 3) aus.push(...paar("B", wade, seit, 60))
   else aus.push({ ...wade, pause_s: 60 })
   return aus
@@ -508,7 +529,7 @@ function tagB(w: Woche): PlanUebung[] {
   const n = saetzeIn(w, p === 1 || p === 3 ? 3 : 2)
   const curl = ue("bizeps_kh", "Bizepscurls mit Kurzhanteln", n, p === 2 ? 8 : 10, p === 2 ? 12 : 15, { rir: Math.max(0, r - 1), hinweis: leicht(w) ? undefined : DROP })
   const trizeps = ue("trizeps_ueberkopf_seil", "Trizepsstrecken über Kopf", n, p === 2 ? 8 : 10, p === 2 ? 12 : 15, { rir: Math.max(0, r - 1), hinweis: leicht(w) ? undefined : DROP })
-  const aus: PlanUebung[] = [frontLever(w, 5), ...muscleUp(w, false), ...hauptuebung(w, "bank"), ...paar("A", hip, rudern, 90)]
+  const aus: PlanUebung[] = [frontLever(w, 5), ...muscleUp(w, false), ...hauptuebung(w, "bank"), ...paar("A", hip, rudern, 90, "weniger")]
   // Phase 3: zusätzlicher Supersatz für Brust und Rücken
   if (p === 3) aus.push(...paar("C", ue("schraegbankdruecken_kh", "Schrägbankdrücken mit Kurzhanteln", saetzeIn(w, 3), 8, 12, { rir: 1 }), ue("latzug", "Latzug, weiter Griff", saetzeIn(w, 3), 8, 12, { rir: 1 }), 75))
   aus.push(...paar("B", curl, trizeps, 60))
@@ -525,10 +546,10 @@ function tagC(w: Woche): PlanUebung[] {
       ? ue("dips_brust", "Dips an der Dip-Station", saetzeIn(w, 3), 6, w.teil === 1 ? 10 : 12, { rir: Math.max(2, r), warm: "1", hinweis: "Bis der Oberarm waagerecht ist, 2 Sekunden ablassen, nie bis zum Versagen." })
       : ue("dips_gewicht", "Dips mit Zusatzgewicht", saetzeIn(w, p === 4 ? 3 : 4), p === 3 ? 5 : p === 4 ? 3 : 4, p === 3 ? 8 : p === 4 ? 5 : 6, { rir: 2, warm: "1", hinweis: "Bis der Oberarm waagerecht ist, 2 Sekunden ablassen." })
   const latzug = ue("latzug", "Latzug, weiter Griff", saetzeIn(w, p === 3 ? 4 : 3), p === 1 ? 10 : p === 3 ? 8 : 6, p === 1 || p === 3 ? 12 : 10, { rir: Math.max(1, r - 1), warm: "1" })
-  const klimm = ue("klimmzug", "Klimmzug im Obergriff", saetzeIn(w, w.teil === 1 || p === 4 ? 4 : 5), 1, 10, { rir: Math.max(2, r), text: KLIMMZUG_ANTEIL(w), hinweis: "Jeder Satz mit " + KLIMMZUG_ANTEIL(w) + ". Jede Woche eine Wiederholung je Satz mehr, alle vier Wochen montags die Maximalzahl neu testen. Ziehen Ellbogen oder Schulter, einen Satz weglassen statt durchbeißen." })
+  const klimm = ue("klimmzug", "Klimmzug im Obergriff", saetzeIn(w, w.teil === 1 || p === 4 ? 4 : 5), 1, 10, { rir: Math.max(2, r), text: KLIMMZUG_ANTEIL(w), maxWdh: KLIMMZUG_ZAHL(w), hinweis: "Jeder Satz mit " + KLIMMZUG_ANTEIL(w) + ", gerechnet aus dem letzten Test. Klimmzüge kommen vor dem Latzug, damit die Zahl frisch erreichbar ist. Alle vier Wochen montags die Maximalzahl neu testen. Ziehen Ellbogen oder Schulter, einen Satz weglassen statt durchbeißen." })
   const face = ue("face_pull", "Face Pull am Kabel", saetzeIn(w, p === 2 || p === 4 ? 2 : 3), 12, 15, { rir: 1 })
   const seit = ue("seitheben", "Seitheben mit Kurzhanteln", saetzeIn(w, p === 3 ? 3 : 2), 12, 20, { rir: Math.max(0, r - 1), pause: 60, hinweis: leicht(w) ? undefined : DROP })
-  const aus: PlanUebung[] = [...handstand(w, 4), ringstuetz(w), ...paar("A", dips, latzug, 90), ...paar("B", klimm, face, 90)]
+  const aus: PlanUebung[] = [...handstand(w, 4), ringstuetz(w), ...paar("A", klimm, face, 90), ...paar("B", dips, latzug, 90)]
   if (p === 2) aus.push(...paar("C", ue("knieheben_haengend", "Knieheben im Hang", saetzeIn(w, 3), 8, 12, { rir: 1 }), seit, 60))
   else if (p === 4) aus.push(seit)
   else aus.push(...paar("C", ue("hammercurl", "Hammercurls", saetzeIn(w, p === 3 ? 3 : 2), p === 3 ? 10 : 12, 15, { rir: Math.max(0, r - 1) }), ue("trizeps_kabel_seil", "Trizepsdrücken am Seil", saetzeIn(w, p === 3 ? 3 : 2), p === 3 ? 10 : 12, 15, { rir: Math.max(0, r - 1) }), 45), seit)
@@ -539,10 +560,10 @@ function tagD(w: Woche): PlanUebung[] {
   const r = reserve(w)
   const p = w.phase
   const front = ue("frontkniebeuge_lh", "Frontkniebeuge", saetzeIn(w, p >= 3 ? 2 : 3), p === 1 ? 6 : p === 2 ? 4 : 5, p === 1 ? 8 : p === 2 ? 6 : 5, { rir: p === 1 ? 3 : 2, warm: "2", hinweis: "Mittelschwer, flache Schuhe, ohne Fersenerhöhung. Gestern waren Intervalle, morgen sind Kreuzheben und Sprünge." })
-  const unter = ue("klimmzug_untergriff", "Klimmzug im Untergriff", saetzeIn(w, w.teil === 1 || p === 4 ? 3 : 4), 1, 10, { rir: Math.max(2, r), text: KLIMMZUG_ANTEIL(w), hinweis: "Jeder Satz mit " + KLIMMZUG_ANTEIL(w) + "." })
+  const unter = ue("klimmzug_untergriff", "Klimmzug im Untergriff", saetzeIn(w, w.teil === 1 || p === 4 ? 3 : 4), 1, 10, { rir: Math.max(2, r), text: KLIMMZUG_ANTEIL(w), maxWdh: KLIMMZUG_ZAHL(w), basis: "klimmzug", hinweis: "Jeder Satz mit " + KLIMMZUG_ANTEIL(w) + ", gerechnet aus dem letzten Test im Obergriff." })
   const wade = ue("wadenheben_sitzend_kh", "Wadenheben sitzend", saetzeIn(w, p === 4 ? 2 : 3), p === 2 ? 10 : 12, 15, { rir: 1, hinweis: "Kurzhanteln oder Scheibe auf den Knien, unten kurz dehnen." })
-  const aus: PlanUebung[] = [frontLever(w, p === 2 ? 4 : 5), ...muscleUp(w, true), ...hauptuebung(w, "ueberkopf"), ...paar("A", front, unter, 120)]
-  if (p === 1) aus.push(...paar("B", ue("bulgarisch_kh", "Bulgarische Split-Kniebeuge", saetzeIn(w, 2), 8, 10, { rir: 3, hinweis: "Leicht bleiben, morgen sind Sprünge." }), wade, 60))
+  const aus: PlanUebung[] = [frontLever(w, p === 2 ? 4 : 5), ...muscleUp(w, true), ...hauptuebung(w, "ueberkopf"), ...paar("A", front, unter, 120, "weniger")]
+  if (p === 1) aus.push(...paar("B", ue("bulgarisch_kh", "Bulgarische Split-Kniebeuge", saetzeIn(w, 2), 8, 10, { rir: 3, hinweis: "Leicht bleiben, morgen sind Sprünge." }), wade, 60, "weniger"))
   else if (p === 4) aus.push({ ...wade, pause_s: 60 })
   else aus.push(...paar("B", wade, ue("seitheben_kabel_einarmig", "Seitheben am Kabel", saetzeIn(w, 3), p === 3 ? 12 : 10, p === 3 ? 20 : 15, { rir: 1 }), 60))
   return aus
@@ -563,7 +584,7 @@ function tagE(w: Woche): PlanUebung[] {
   const rudern = p === 2 ? ue("rudern_kabel", "Rudern am Kabelzug sitzend", saetzeIn(w, 3), 8, 10, { rir: 1 }) : ue("rudern_kh", "Einarmiges Rudern mit Kurzhantel", saetzeIn(w, 3), p === 4 ? 8 : 10, p === 4 ? 10 : 12, { rir: Math.max(1, r - 1), hinweis: "Bei schlechter Erholung fällt diese Übung als erste weg." })
   const nordic = ue("nordic", "Nordic Ham Curl", saetzeIn(w, p === 2 ? 3 : 2), 3, p === 1 ? 5 : 4, { rir: 2, hinweis: "Nur langsam ablassen, mit den Händen abfangen und zurückdrücken." })
   const fly = ue("kabel_flys_mitte", "Kabel-Flys auf Brusthöhe", saetzeIn(w, 2), p === 2 ? 10 : 12, 15, { rir: 1 })
-  const aus: PlanUebung[] = [...handstand(w, 3), frontLever(w, 3), ...spruengeFreitag(w), ...hauptuebung(w, "kreuzheben"), ...paar("A", pause, rudern, p === 2 ? 120 : 90)]
+  const aus: PlanUebung[] = [...handstand(w, 3), frontLever(w, 3), ...spruengeFreitag(w), ...hauptuebung(w, "kreuzheben"), ...paar("A", pause, rudern, p === 2 ? 120 : 90, "weniger")]
   if (p === 3) aus.push(...paar("C", ue("schraegbankdruecken_kh", "Schrägbankdrücken mit Kurzhanteln", saetzeIn(w, 3), 10, 12, { rir: 1 }), ue("latzug_untergriff", "Latzug, Untergriff", saetzeIn(w, 3), 10, 12, { rir: 1 }), 75), { ...nordic, pause_s: 60 })
   else if (p === 4) aus.push({ ...nordic, pause_s: 60 })
   else aus.push(...paar("B", nordic, fly, 60))
@@ -636,7 +657,7 @@ export function jahresplanTage(ab = 0, decke?: number): PlanTag[] {
 }
 
 /** Fassung des Plans; steigt, wenn sich Inhalte ändern, die laufende Pläne übernehmen sollen */
-export const JAHRESPLAN_FASSUNG = 4
+export const JAHRESPLAN_FASSUNG = 5
 
 /**
  * Niedrigste Decke der Orte, an denen laut Wochenplan trainiert wird (sonst die des ersten Orts). Der Plan läuft

@@ -405,8 +405,8 @@ export const HUEFTE_A: Record<string, Dehnung> = {
   // ---------- Rolle
   gesaess_rolle: wdh(
     "schraeg",
-    H({ huefte_r: [70, 6, 0], knie_r: [100], fuss_r: [10, 0], ...VIER_FLACH, ...B("schulter", [-45, 22, 0]), ...B("ellbogen", [0, 0]), ...B("hand", [80, 0]) }, [-18, 0, 8]),
-    H({ huefte_r: [60, 6, 0], knie_r: [95], fuss_r: [10, 0], ...VIER_FLACH, ...B("schulter", [-50, 22, 0]), ...B("ellbogen", [0, 0]), ...B("hand", [80, 0]) }, [-28, 0, 8]),
+    H({ huefte_r: [80, 6, 0], knie_r: [115], fuss_r: [10, 0], ...VIER_FLACH, ...B("schulter", [-40, 22, 0]), ...B("ellbogen", [40, 0]), ...B("hand", [80, 0]) }, [-42, 0, 8]),
+    H({ huefte_r: [72, 6, 0], knie_r: [118], fuss_r: [10, 0], ...VIER_FLACH, ...B("schulter", [-45, 22, 0]), ...B("ellbogen", [50, 0]), ...B("hand", [80, 0]) }, [-52, 0, 8]),
     2.5,
     { seiten: true, hilfsmittel: [{ art: "rolle", unter: "gesaess" }] },
   ),

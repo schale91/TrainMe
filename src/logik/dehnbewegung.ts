@@ -275,6 +275,8 @@ export interface Stand {
   atem: number
   /** Beim Überblenden: die beiden Haltungen und der Anteil (für das Drehen von Schulter und Hüfte als Ganzes) */
   paar?: { a: Haltung; b: Haltung; u: number }
+  /** Beim Überblenden: Anfangs- und Endhaltung des Schritts, ungespiegelt (für den Bodenkontakt im Übergang) */
+  enden?: [Haltung, Haltung]
 }
 
 /** Die Abfolge einer Dehnung als Schritte, eine Seite. haltenS: Haltezeit aus der Vorgabe. */
@@ -315,10 +317,12 @@ export function standZu(d: Dehnung, t: number, haltenS?: number): Stand {
   let text = ""
   let rest: number | null = null
   let paar: Stand["paar"]
+  let enden: Stand["enden"]
   for (const s of schritte) {
     if (x <= s.s) {
       if (s.halten) haltung = s.h
       else {
+        enden = [vorher, s.h]
         paar = mischPaar(vorher, s.h, weich(x / s.s))
         haltung = mischeEinfach(paar.a, paar.b, paar.u)
       }
@@ -333,5 +337,5 @@ export function standZu(d: Dehnung, t: number, haltenS?: number): Stand {
   // Ruhige Atmung, etwa 5 Sekunden je Atemzug
   const atem = (1 - Math.cos((2 * Math.PI * t) / 5)) / 2
   if (paar && gespiegelt) paar = { a: spiegel(paar.a), b: spiegel(paar.b), u: paar.u }
-  return { haltung: gespiegelt ? spiegel(haltung) : haltung, paar, text: (d.seiten ? (gespiegelt ? "Andere Seite: " : "Erste Seite: ") : "") + text, rest, gespiegelt, atem }
+  return { haltung: gespiegelt ? spiegel(haltung) : haltung, paar, enden, text: (d.seiten ? (gespiegelt ? "Andere Seite: " : "Erste Seite: ") : "") + text, rest, gespiegelt, atem }
 }

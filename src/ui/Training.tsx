@@ -36,13 +36,16 @@ import Figur from "./Figur"
 import { wechselPause } from "../logik/wechsel"
 import { beidseitigLast, beidseitigVorschlag, freieGruppe, gelerntAus, grosseVier, hauptPausenZuKurz, heuteFaktor, messen, pausenKuerzen, restDauer, satzMinuten, schaetzung, supersatzVorschlag, umbauMin, weglassenVorschlag, zeitBudget } from "../logik/zeitplan"
 import { entwurfLesen, entwurfLoeschen, entwurfSchreiben, hatFortschritt } from "../logik/entwurf"
-import { bandhilfeMoeglich, hilfeAusLetztemMal, hilfeKg, hilfeText, hilfeVorschlag } from "../logik/bandhilfe"
+import { bandhilfeMoeglich, bandVorschlag, hilfeAusLetztemMal, hilfeBedarf, hilfeKg, hilfeText, hilfeVorschlag } from "../logik/bandhilfe"
 import { Kurve, kurvenPunkte } from "./Fortschritt"
 import { bestwert } from "../logik/spiel"
 import { Scheiben } from "./Scheiben"
 import { alsPuffer, taste, zahlAus, Zahlenfeld, type Eingabestand } from "./Zahlenfeld"
 import { useWachHalten } from "./wachHalten"
 import KiChat from "./KiChat"
+import { fehlendeRueckmeldung, gefuehleFuer, nurDehnen, type Gefuehl } from "../logik/rueckmeldung"
+import Ablauf from "./Ablauf"
+import { ablaufPlan, type AblaufSchritt } from "../logik/ablauf"
 import { trainingsKontext } from "../logik/kiChat"
 import { aenderungenAnwenden, auswahlListe, type ChatAenderung } from "../logik/kiAenderung"
 
@@ -51,7 +54,7 @@ type Eingabe = Satz & { fertig: boolean }
 /** Farben der Supersatz-Gruppen (A, B, C, …), gut unterscheidbar in hell und dunkel */
 const SUPER_FARBEN = ["#f2c94c", "#ff8a3d", "#18a999", "#e2479b", "#3d8bff"]
 
-type Entwurf = { schluessel: string; plaetze: Platz[]; saetze: Eingabe[][]; ort?: string; warm?: string[]; beginn?: number; geschaetzt?: number; angepasst?: string[]; budget?: number; entfernt?: Record<number, number>; aufraeumenAb?: number }
+type Entwurf = { schluessel: string; plaetze: Platz[]; saetze: Eingabe[][]; ort?: string; warm?: string[]; beginn?: number; geschaetzt?: number; angepasst?: string[]; budget?: number; entfernt?: Record<number, number>; aufraeumenAb?: number; gefuehl?: Record<number, Gefuehl | undefined>; notiz?: string; rueckFertig?: boolean }
 /** gemessene Zeit einer Einheit (Millisekunden) mit Zeitbudget und Schätzung in Minuten */
 export type TrainingsZeit = { beginn: number; ende: number; budget: number; geschaetzt: number; messung: { tempo?: number; wechsel?: number; abschluss_min?: number } }
 type Feld = "kg" | "wdh" | "sek" | "min"
@@ -183,12 +186,18 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
   // Zeitbudget: aus dem Wochenplan, vor dem Start bestätigen oder in 5-Minuten-Schritten ändern
   const [budget, setBudget] = useState<number>(() => gespeichert?.budget ?? zeitBudget(profil, einheit.datum, einheit.minuten))
   // Aufräumen am Ende: feste Minuten aus dem Profil statt gelernt
-  const aufrMin = profil.aufraeumen_min && profil.aufraeumen_min > 0 ? profil.aufraeumen_min : 0
+  // beim reinen Dehnen ist nichts wegzuräumen (Wunsch des Inhabers, 15.12.2026)
+  const aufrMin = profil.aufraeumen_min && profil.aufraeumen_min > 0 && !nurDehnen(plaetze) ? profil.aufraeumen_min : 0
   const gelernt = useMemo(() => {
     const l = gelerntAus(daten)
     return aufrMin ? { ...l, abschluss: aufrMin } : l
   }, [daten, aufrMin])
   const [aufraeumenAb, setAufraeumenAb] = useState<number | null>(gespeichert?.aufraeumenAb ?? null)
+  // Rückmeldung je Übung: Pflicht vor dem Aufräumen und Beenden
+  const [gefuehl, setGefuehl] = useState<Record<number, Gefuehl | undefined>>(gespeichert?.gefuehl || {})
+  const [notiz, setNotiz] = useState(gespeichert?.notiz || "")
+  const [rueckFertig, setRueckFertig] = useState(!!gespeichert?.rueckFertig)
+  const [rueckBlatt, setRueckBlatt] = useState(false)
   // Weggelassene Sätze je Übung, damit sie zurückkommen können, wenn wieder Zeit ist
   const [entfernt, setEntfernt] = useState<Record<number, number>>(gespeichert?.entfernt || {})
   useEffect(() => {
@@ -206,12 +215,12 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
 
   useEffect(() => {
     try {
-      entwurfSchreiben(localStorage, schluessel, { schluessel, plaetze, saetze, ort: kennung, warm, ...(beginn !== null ? { beginn } : {}), geschaetzt, angepasst, budget, entfernt, ...(aufraeumenAb !== null ? { aufraeumenAb } : {}) }, einheit.datum)
+      entwurfSchreiben(localStorage, schluessel, { schluessel, plaetze, saetze, ort: kennung, warm, ...(beginn !== null ? { beginn } : {}), geschaetzt, angepasst, budget, entfernt, ...(aufraeumenAb !== null ? { aufraeumenAb } : {}), gefuehl, notiz, rueckFertig }, einheit.datum)
     } catch {
       /* Speicher voll oder gesperrt */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schluessel, plaetze, saetze, kennung, warm, beginn, angepasst, budget, entfernt, aufraeumenAb])
+  }, [schluessel, plaetze, saetze, kennung, warm, beginn, angepasst, budget, entfernt, aufraeumenAb, gefuehl, notiz, rueckFertig])
 
   // Kurzmeldung über Sonner (oben, wegwischbar); der Zustand dient nur als Auslöser
   useEffect(() => {
@@ -626,6 +635,25 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     setBeginn(t)
     setJetzt(t)
   }
+  // Automatischer Ablauf mit Timer (logik/ablauf.ts): startet bei Bedarf das Training, hakt Sätze selbst ab
+  const [ablauf, setAblauf] = useState<AblaufSchritt[] | null>(null)
+  // Tauschen aus der Timer-Ansicht: Ansicht ruht, danach geht es mit der neuen Übung weiter
+  const [ablaufTausch, setAblaufTausch] = useState(false)
+  const [ablaufNr, setAblaufNr] = useState(0)
+  useEffect(() => {
+    if (tausch !== null || !ablaufTausch) return
+    setAblaufTausch(false)
+    setAblauf(ablaufPlan(plaetze, saetze))
+    setAblaufNr((n) => n + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tausch, ablaufTausch])
+  const ablaufStarten = () => {
+    if (beginn === null) starten()
+    pauseSetzen(null)
+    setWechsel(null)
+    setAblauf(ablaufPlan(plaetze, saetze))
+  }
+  const ablaufHaken = (i: number, k: number) => setSaetze((alt) => alt.map((ss, x) => (x !== i ? ss : ss.map((t, y) => (y === k && !t.fertig ? { ...t, fertig: true, um: Date.now() } : t)))))
   const superKnopf = superVorschlag.paare.length ? (
     <button type="button" className="knopf klein leise" onClick={alsSupersatz}>
       Zeit sparen (etwa {superVorschlag.spart_min} min): {superVorschlag.paare.map(([a, b]) => plaetze[a].uebung.name + " + " + plaetze[b].uebung.name).join(" und ")} als Supersatz, die Muskeln sind verschieden
@@ -757,10 +785,24 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     setWechsel(null)
     void pauseStarten(t + aufrMin * 60000, "Aufräumen", "Danach Training beenden", profil.toene !== false)
   }
+  // Übungen mit mindestens einem fertigen Satz brauchen eine Rückmeldung
+  const mitSatz = saetze.map((ss) => ss.some((x) => x.fertig))
+  const rueckFehlt = fehlendeRueckmeldung(plaetze, mitSatz, gefuehl)
+  const rueckNoetig = beginn !== null && erledigt > 0 && (!rueckFertig || rueckFehlt.length > 0)
   useEffect(() => {
-    if (beginn !== null && aufrMin > 0 && alleFertig && aufraeumenAb === null) aufraeumenStarten()
+    if (beginn === null || !alleFertig) return
+    if (rueckNoetig) setRueckBlatt(true)
+    else if (aufrMin > 0 && aufraeumenAb === null) aufraeumenStarten()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alleFertig])
+  const rueckSpeichern = () => {
+    if (rueckFehlt.length) return
+    setRueckFertig(true)
+    setRueckBlatt(false)
+    if (beginn !== null && aufrMin > 0 && aufraeumenAb === null) aufraeumenStarten()
+    else if (journalOffen) setJournalBlatt(true)
+    else fertig(true)
+  }
   const zurueckZumTraining = () => {
     setAufraeumenAb(null)
     void pauseStoppen()
@@ -790,17 +832,21 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     }, "blatt")
   }, [aufraeumenAb, sperrNr])
   const beendenDruecken = () => {
+    if (rueckNoetig) return setRueckBlatt(true)
     if (beginn !== null && aufrMin > 0 && aufraeumenAb === null) return aufraeumenStarten()
     // Ohne Aufräumen kommt das Wochenjournal als Blatt vor dem Beenden
     if (journalOffen) return setJournalBlatt(true)
     fertig()
   }
-  const fertig = () => {
+  const fertig = (rueckGerade = false) => {
     if (aufrMin > 0 && aufraeumenAb !== null && aufrRest > 0) return
     if (journalOffen) return
+    if (rueckNoetig && !rueckGerade) return setRueckBlatt(true)
+    const n = notiz.trim().slice(0, 1000)
     const protokolle: Protokoll[] = plaetze
-      .map((p, i) => ({ datum: einheit.datum, uebung: p.uebung.id, saetze: saetze[i].filter((s) => s.fertig).map(({ fertig: _f, ...s }) => s), ...(p.uebung.id.startsWith(FREI) ? { name: p.uebung.name } : {}) }))
+      .map((p, i) => ({ datum: einheit.datum, uebung: p.uebung.id, saetze: saetze[i].filter((s) => s.fertig).map(({ fertig: _f, ...s }) => s), ...(p.uebung.id.startsWith(FREI) ? { name: p.uebung.name } : {}), ...(gefuehl[i] ? { gefuehl: gefuehl[i] } : {}) }))
       .filter((p) => p.saetze.length > 0)
+      .map((p, k) => (k === 0 && n ? { ...p, notiz: n } : p))
     try {
       entwurfLoeschen(localStorage, schluessel)
     } catch {
@@ -1028,6 +1074,11 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
           </>
         )}
       </div>
+      {!vorschau && saetze.some((ss) => ss.some((x) => !x.fertig)) ? (
+        <button type="button" className="knopf voll ablaufknopf" onClick={ablaufStarten}>
+          <Icon name="timer" groesse={18} /> Mit Timer durchlaufen
+        </button>
+      ) : null}
       {einheit.hinweise.map((h, i) => (
         <p key={i} className="hinweistext">
           {h}
@@ -1063,6 +1114,8 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
         const lasten = lastenAn(u, ort)
         const alle = saetze[i].every((s) => s.fertig)
         const zeigeRir = !reha && p.rolle !== "mobil" && p.rolle !== "ausdauer" && u.belastung !== "zeit" && u.belastung !== "distanz"
+        // Halteübungen: Reserve in Sekunden statt in Wiederholungen (Wunsch des Inhabers, eigene Übertragung)
+        const zeigeReserveS = !reha && p.rolle !== "mobil" && p.rolle !== "ausdauer" && u.belastung === "zeit"
         const zeigeSchmerz = reha && p.rolle !== "ausdauer"
         const form = formVon(p, saetze[i].length)
         const formWaehlbar = satzformVon({ ...v, saetze: saetze[i].length, topsatz: true }, undefined, u.belastung === "gewicht" && !reha && (p.rolle === "haupt" || p.rolle === "neben") && geraet !== "band") === "topsatz"
@@ -1275,6 +1328,51 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
                 })}
               </div>
             ) : null}
+            {(() => {
+              // Band als Widerstand: welche Farbe heute passt, als farbiger Knopf zum Übernehmen
+              if (geraet !== "band" || !offenerSatz) return null
+              const vor = bandVorschlag(u, lasten.length ? lasten : BANDFARBEN.map((_f, k) => k + 1), verlauf(daten, u.id, einheit.datum).slice(-1)[0]?.saetze, v.wdh_von, v.wdh_bis, v.rir)
+              const farbe = vor ? bandVonStufe(vor.stufe) : undefined
+              if (!vor || !farbe || offenerSatz.last === vor.stufe) return null
+              return (
+                <p className="anpassung hoch">
+                  <i className="bandpunkt gross" style={{ background: farbe.farbe }} aria-hidden="true" />
+                  <span>
+                    <b>Vorschlag: Band {farbe.name}.</b> {vor.grund}
+                    <button
+                      type="button"
+                      className="knopf klein bandvorschlag"
+                      onClick={() => {
+                        setSaetze(saetze.map((ss, x) => (x === i ? ss.map((y) => (y.fertig ? y : { ...y, last: vor.stufe })) : ss)))
+                        props.bandfarbe?.(u.id, farbe.id)
+                      }}
+                    >
+                      <i className="bandpunkt" style={{ background: farbe.farbe }} aria-hidden="true" />
+                      Band {farbe.name} nehmen
+                    </button>
+                  </span>
+                </p>
+              )
+            })()}
+            {(() => {
+              // Unterstützung: Lag man ohne Band unter der Vorgabe, steht das passende Band gleich da
+              if (!bandhilfeMoeglich(u) || daten.bandhilfe?.[u.id] || saetze[i].some((x) => x.fertig)) return null
+              const h = hilfeBedarf(verlauf(daten, u.id, einheit.datum).slice(-1)[0]?.saetze, v.wdh_von, v.rir, { uebung: u.id, koerper_kg: profil.koerpergewicht_kg, kg: (f) => hilfeKg(daten, f) })
+              const farbe = h ? BANDFARBEN.find((x) => x.id === h.farbe) : undefined
+              if (!h || !farbe) return null
+              return (
+                <p className="anpassung runter">
+                  <i className="bandpunkt gross" style={{ background: farbe.farbe }} aria-hidden="true" />
+                  <span>
+                    <b>Vorschlag: Band {farbe.name} zur Unterstützung.</b> Letztes Mal ohne Band höchstens {h.wdh} {h.wdh === 1 ? "Wiederholung" : "Wiederholungen"}, Ziel sind mindestens {v.wdh_von}. Das Band nimmt etwa {hilfeText(hilfeKg(daten, farbe.id)).replace("−", "")} ab.
+                    <button type="button" className="knopf klein bandvorschlag" onClick={() => hilfeWaehlen(i, farbe.id)}>
+                      <i className="bandpunkt" style={{ background: farbe.farbe }} aria-hidden="true" />
+                      Band {farbe.name} nehmen
+                    </button>
+                  </span>
+                </p>
+              )
+            })()}
             {bandhilfeMoeglich(u) ? (
               <div className="bandwahl" role="group" aria-label="Unterstützung mit Band">
                 <small>Unterstützung mit Band</small>
@@ -1368,6 +1466,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
                 {u.belastung === "wiederholungen" && saetze[i].some((s) => s.hilfe_kg) ? <span>Hilfe</span> : null}
                 {u.belastung === "gewicht" || u.belastung === "wiederholungen" ? <span>Wdh</span> : null}
                 {zeigeRir ? <span>im Tank</span> : null}
+                {zeigeReserveS ? <span>noch s</span> : null}
                 {zeigeSchmerz ? <span>Schmerz</span> : null}
                 {u.belastung === "distanz" ? <span className="breit">Lauf</span> : null}
                 <span className="hakenplatz" />
@@ -1411,6 +1510,18 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
                         {[0, 1, 2, 3, 4, 5].map((r) => (
                           <option key={r} value={r}>
                             {r === 5 ? "5+" : r}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {zeigeReserveS ? (
+                    <label className="mini">
+                      <select aria-label="Wie viele Sekunden du noch hättest halten können" value={s.reserve_s ?? ""} onChange={(e) => setSatz(i, k, { reserve_s: e.target.value === "" ? undefined : Number(e.target.value) })}>
+                        <option value="">–</option>
+                        {[0, 3, 5, 10, 15].map((r) => (
+                          <option key={r} value={r}>
+                            {r === 15 ? "15+" : r}
                           </option>
                         ))}
                       </select>
@@ -1523,6 +1634,21 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
       </button>
       {!vollstaendig && erledigt > 0 ? <p className="hinweistext klein mitte">Noch nicht jede Übung eingetragen. Abschließen geht trotzdem, fehlende Übungen zählen dann nicht für den Fortschritt.</p> : null}
 
+      {ablauf && tausch === null ? (
+        <Ablauf
+          key={ablaufNr}
+          schritte={ablauf}
+          plaetze={plaetze}
+          geraet={(p) => lastGeraet(p.uebung, ort)}
+          toene={profil.toene}
+          fertig={ablaufHaken}
+          schliessen={() => setAblauf(null)}
+          tauschen={(i) => {
+            setAblaufTausch(true)
+            setTausch(i)
+          }}
+        />
+      ) : null}
       {pauseBis !== null && rest > 0 && !pad ? (
         <div className="pausenleiste">
           <div className="pausenring">
@@ -1554,7 +1680,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
             </div>
             <p>Scheiben abnehmen, Hanteln und Stange zurück, Bank und Griffe abwischen. Erst danach lässt sich das Training beenden.</p>
             {journalKarte}
-            <button type="button" className="knopf voll gross" disabled={aufrRest > 0 || journalOffen} onClick={fertig}>
+            <button type="button" className="knopf voll gross" disabled={aufrRest > 0 || journalOffen} onClick={() => fertig()}>
               {aufrRest > 0 ? "Training beenden geht nach dem Aufräumen" : journalOffen ? "Erst das Wochenjournal ausfüllen" : "Training beenden"}
             </button>
             <button type="button" className="textknopf" onClick={zurueckZumTraining}>
@@ -1649,9 +1775,34 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
         ) : null}
       </Blatt>
 
+      <Blatt offen={rueckBlatt && aufraeumenAb === null} onClose={() => setRueckBlatt(false)} titel="Wie war es?">
+        <p className="infokurz">Kurz zu jeder Übung, dann geht es weiter{aufrMin > 0 ? " zum Aufräumen" : ""}. Wird mit dem Training gespeichert.</p>
+        {plaetze.map((p, i) =>
+          mitSatz[i] ? (
+            <div key={i} className="rueckzeile">
+              <b>{p.uebung.name}</b>
+              <div className="segmente" role="radiogroup" aria-label={"Rückmeldung " + p.uebung.name}>
+                {gefuehleFuer(p).map((g) => (
+                  <button key={g.id} type="button" role="radio" aria-checked={gefuehl[i] === g.id} className={gefuehl[i] === g.id ? "an" : ""} onClick={() => setGefuehl({ ...gefuehl, [i]: g.id })}>
+                    {g.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null,
+        )}
+        <label className="ruecknotiz">
+          <span>Was ist dir aufgefallen? (freiwillig)</span>
+          <textarea rows={3} maxLength={1000} value={notiz} placeholder="z. B. Knie zwickt bei der Taube, rechte Hüfte fester als links" onChange={(e) => setNotiz(e.target.value)} />
+        </label>
+        <button type="button" className="knopf voll gross" disabled={rueckFehlt.length > 0} onClick={rueckSpeichern}>
+          {rueckFehlt.length ? "Noch " + rueckFehlt.length + (rueckFehlt.length === 1 ? " Übung" : " Übungen") + " bewerten" : aufrMin > 0 ? "Weiter zum Aufräumen" : journalOffen ? "Weiter zum Wochenjournal" : "Training beenden"}
+        </button>
+      </Blatt>
+
       <Blatt offen={journalBlatt && aufraeumenAb === null} onClose={() => setJournalBlatt(false)} titel="Vor dem Beenden">
         {journalKarte}
-        <button type="button" className="knopf voll gross" disabled={journalOffen} onClick={fertig}>
+        <button type="button" className="knopf voll gross" disabled={journalOffen} onClick={() => fertig()}>
           Training beenden
         </button>
       </Blatt>

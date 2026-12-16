@@ -57,7 +57,6 @@ export const FUSS_GOLF: Record<string, Dehnung> = {
   // Rechter Fuß auf dem linken Knie (gespiegelt: linker Fuß auf dem rechten Knie), eine Hand zieht die Zehen
   fusssohle_dehnen_hand: halte("schraeg", mit(SITZ, { g: { huefte_l: [60, 45, -130], knie_l: [95], fuss_l: [0, 0], schulter_l: [52, -30, 0], ellbogen_l: [25, 90], schulter_r: [55, 18, 0], ellbogen_r: [12, 90], lws: [10, 0, 0], bws: [12, 0, 0], hals: [15, 0, 0] } }), mit(SITZ, { g: { huefte_l: [60, 45, -130], knie_l: [95], fuss_l: [25, 0], zehen_l: [55], schulter_l: [60, -24, 0], ellbogen_l: [10, 90], schulter_r: [63, 30, 0], ellbogen_r: [0, 90], lws: [15, 0, 0], bws: [20, 0, 0], hals: [18, 0, 0] } }), { seiten: true, hilfsmittel: STUHL, hinweis: "Zehen zum Schienbein ziehen, die Sehnenplatte der Fußsohle ist gespannt." }),
   zehen_dehnen_kniend: halte("seite", mit(KNIESTAND, { g: { ...B("fuss", [0, 0]), ...B("zehen", [85]) } }), mit(FERSENSITZ, { g: { ...B("fuss", [-5, 0]), ...B("zehen", [85]), ...B("huefte", [70, 4, 0]), ...B("knie", [150]), ...B("schulter", [0, 10, 0]), ...B("ellbogen", [45, 60]), ...B("hand", [20, 0]) } }), { hinweis: "Alle Zehen aufgestellt, langsam auf die Fersen setzen." }),
-  grosszehe_dehnen_wand: halte("seite", mit(WAND_START, { g: { zehen_l: [50] } }), mit(WAND_ZIEL, { g: { zehen_l: [65] } }), { seiten: true, hilfsmittel: [{ art: "wand", an: "fuss_l", richtung: "vorn" }], hinweis: "Großzehe an der Wand, der Ballen bleibt am Boden, Knie nach vorn." }),
   fussalphabet: folge(
     "schraeg",
     [

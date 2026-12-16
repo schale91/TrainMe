@@ -28,4 +28,16 @@ describe("Zusätzliche Mobility-Einheit", () => {
     expect(huefte.plaetze[0].muster).toBe("mobilitaet_huefte")
     expect(huefte.titel).toBe("Mobility · Hüfte")
   })
+  it("Kern plus Wechsel: die ersten Übungen bleiben, die übrigen wechseln von Tag zu Tag", () => {
+    const d: Daten = { ...leer(), profil, protokoll: [] }
+    const tage = ["2026-12-15", "2026-12-16", "2026-12-17"].map((datum) => {
+      const e = mobilitaetsEinheit(profil, d, datum, 15, "ganz")
+      for (const p of e.plaetze) d.protokoll.push({ datum, uebung: p.uebung.id, saetze: [] })
+      return e.plaetze.map((p) => p.uebung.id)
+    })
+    expect(tage[1].slice(0, 2)).toEqual(tage[0].slice(0, 2))
+    expect(tage[2].slice(0, 2)).toEqual(tage[0].slice(0, 2))
+    expect(tage[1].slice(2)).not.toEqual(tage[0].slice(2))
+    expect(tage[2].slice(2)).not.toEqual(tage[1].slice(2))
+  })
 })

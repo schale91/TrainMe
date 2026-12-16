@@ -27,6 +27,8 @@ const ZUORDNUNG: [string, string, string | null, string | null][] = [
       ["huefte_" + s, S + "_Thigh", "knie_" + s, S + "_Calf"],
       ["knie_" + s, S + "_Calf", "fuss_" + s, S + "_Foot"],
       ["fuss_" + s, S + "_Foot", "zehen_" + s, S + "_ToeBase"],
+      // Zehen beugen sich mit (Großzehe an der Wand, Zehen aufgestellt im Fersensitz)
+      ["zehen_" + s, S + "_ToeBase", null, null],
     ]
   }),
 ]

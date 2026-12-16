@@ -314,6 +314,13 @@ class Koerper {
     }
   }
 
+  /** Punkte der Oberfläche in Weltkoordinaten */
+  weltPunkte(): THREE.Vector3[] {
+    const liste: THREE.Vector3[] = []
+    for (const p of this.proben) for (const q of p.punkte) liste.push(q.clone().applyMatrix4(p.mesh.matrixWorld))
+    return liste
+  }
+
   tiefster(): number {
     let min = Infinity
     const v = new THREE.Vector3()
@@ -413,6 +420,10 @@ function festeHilfsmittel(k: Koerper, liste: Hilfsmittel[]): THREE.Object3D[] {
       out.push(kiste(mitte, gr, FARBE.wand))
     } else if (h.art === "bank" || h.art === "stuhl" || h.art === "box") {
       const p = k.punkt(h.unter)
+      // Stuhl als Halt im Stehen: die Hand liegt oben auf der Lehne, nicht über der Sitzfläche
+      const lehneHalt = h.art === "stuhl" && h.unter.startsWith("hand")
+      const handY = p.y
+      if (lehneHalt) p.z += 0.2
       if (h.versatz) p.add(new THREE.Vector3(h.versatz[0], 0, h.versatz[1]))
       // Sitzen am Ende der Bank: die Bank reicht nach hinten, die Oberschenkel liegen vorn frei über der Kante
       else if (h.art === "bank" && !h.quer && h.unter === "gesaess") p.add(new THREE.Vector3(0, 0, -0.42))
@@ -429,7 +440,10 @@ function festeHilfsmittel(k: Koerper, liste: Hilfsmittel[]): THREE.Object3D[] {
         }
         out.push(lang(0, h.hoehe - 0.12, 0, 0.06, 0.06, gr[2] * 0.85))
       } else out.push(kiste(new THREE.Vector3(p.x, h.hoehe / 2, p.z), gr, h.art === "box" ? FARBE.box : FARBE.polster))
-      if (h.art === "stuhl") out.push(kiste(new THREE.Vector3(p.x, h.hoehe + 0.22, p.z - 0.2), [0.42, 0.44, 0.03], FARBE.polster))
+      if (h.art === "stuhl") {
+        const lehne = lehneHalt ? THREE.MathUtils.clamp(handY - 0.035 - h.hoehe, 0.38, 0.6) : 0.44
+        out.push(kiste(new THREE.Vector3(p.x, h.hoehe + lehne / 2, p.z - 0.2), [0.42, lehne, 0.03], FARBE.polster))
+      }
     } else if (h.art === "rolle") {
       // bei: feste Lage [x, z] in der Welt (der Körper rollt über die liegende Rolle)
       const p = h.bei ? new THREE.Vector3(h.bei[0], 0, h.bei[1]) : k.punkt(h.unter)
@@ -552,7 +566,10 @@ function festeHilfsmittel(k: Koerper, liste: Hilfsmittel[]): THREE.Object3D[] {
       out.push(zylinder(new THREE.Vector3(-0.66, 2.12, z + 0.08), new THREE.Vector3(0.66, 2.12, z + 0.08), 0.016, FARBE.metall))
     }
     // Bank, deren Kante die Hände greifen (Bankdips): dort zählen die Hände nicht als Eindringen
-    for (let i = vorher; i < out.length; i++) out[i].name = h.art === "bank" && h.griff ? "bankgriff" : h.art
+    for (let i = vorher; i < out.length; i++) {
+      out[i].name = h.art === "bank" && h.griff ? "bankgriff" : h.art
+      out[i].userData.hilfsmittel = h
+    }
   }
   return out
 }
@@ -1020,9 +1037,25 @@ class Buehne {
     box.getCenter(this.mitte)
     const gr = box.getSize(new THREE.Vector3())
     this.radius = Math.max(gr.x, gr.y, gr.z) / 2
+    // Für den Bildausschnitt ohne große Flächen (Wand, Tür): sie dürfen am Rand abgeschnitten sein
+    const eng = new THREE.Box3()
+    for (const u of proben) {
+      this.stelle(u * gesamt)
+      if (this.modell) this.modell.umriss(eng)
+      else this.koerper.umriss(eng)
+    }
+    for (const o of this.fest) {
+      if (!(o instanceof THREE.Mesh)) continue
+      const g = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3())
+      if (Math.max(g.x, g.y, g.z) < 1.3) eng.union(new THREE.Box3().setFromObject(o))
+    }
+    this.rahmen = eng.isEmpty() ? box.clone() : eng
+    this.rahmen.getCenter(this.mitte)
   }
 
   radius = 1
+  /** Umriss der ganzen Bewegung mit Geräten: die Kamera rahmt ihn genau (Wunsch des Inhabers: Figur füllt mehr vom Bild) */
+  rahmen: THREE.Box3 | null = null
 
   laenge(): number {
     let n = 0
@@ -1449,7 +1482,9 @@ class Buehne {
     const unten = Math.max(0, MATTE - Math.min(...pk.map((p) => p.y)))
     const becken = this.koerper.becken.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, unten, 0))
     for (const art of ["bank", "stuhl", "box"]) {
-      const teile = this.fest.filter((o) => o.name === art) as THREE.Mesh[]
+      // Box oder Stufe unter dem Fuß ist kein Sitz: ihre Höhe gehört zur Übung (Step-up, Stufe runter)
+      const unterFuss = (o: THREE.Object3D) => /^(fuss|ferse|zehen)/.test(String((o.userData.hilfsmittel as { unter?: string } | undefined)?.unter ?? ""))
+      const teile = this.fest.filter((o) => o.name === art && !unterFuss(o)) as THREE.Mesh[]
       if (!teile.length) continue
       const grenzen = (m: THREE.Mesh) => {
         const bb = m.geometry.boundingBox ?? (m.geometry.computeBoundingBox(), m.geometry.boundingBox!)
@@ -1464,7 +1499,18 @@ class Buehne {
         // nur von oben eingesunken zählt, seitlich (Füße am Kasten) schiebt die Figur weg
         if (v && v.y > 0.7 * v.length()) tief = Math.max(tief, v.length())
       }
-      if (tief < 0.005) continue
+      // Sitz unter dem Gesäß, das in der Zielhaltung knapp darüber schwebt (Box Squat, Sitzen am Stuhl): der Sitz
+      // wächst bis zu 15 cm an das Gesäß heran; weiter weg ist die Zielhaltung ein Stand (Aufstehen vom Stuhl)
+      if (tief < 0.005) {
+        const unterGesaess = (sitz.userData.hilfsmittel as { unter?: string } | undefined)?.unter === "gesaess"
+        if (!unterGesaess) continue
+        const bb = new THREE.Box3().setFromObject(sitz)
+        const ueber = pk.filter((p) => p.x >= bb.min.x && p.x <= bb.max.x && p.z >= bb.min.z && p.z <= bb.max.z && p.y + unten > bb.max.y - 0.02)
+        if (!ueber.length) continue
+        const luecke = Math.min(...ueber.map((p) => p.y + unten)) - bb.max.y
+        if (luecke < 0.01 || luecke > 0.15) continue
+        tief = -luecke
+      }
       tief = Math.min(tief, grenzen(sitz).oben - 0.06)
       for (const m of teile) {
         const g = grenzen(m)
@@ -1529,8 +1575,8 @@ class Buehne {
   }
 
   /** Figur aus Boden und festen Gegenständen schieben. Liefert den Versatz (Welt). */
-  private ausweichen(): THREE.Vector3 {
-    const c = new THREE.Vector3()
+  private ausweichen(start?: THREE.Vector3): THREE.Vector3 {
+    const c = start ? start.clone() : new THREE.Vector3()
     const hin = this.hindernisse()
     const pk = this.punkte()
     const becken = this.koerper.becken.getWorldPosition(new THREE.Vector3())
@@ -1590,15 +1636,95 @@ class Buehne {
     }
   }
 
+  /** Höhe der Fläche unter einem Punkt: Oberkante einer Box, Stufe, Bank … darunter, sonst der Boden */
+  private auflageUnter(p: THREE.Vector3): number {
+    let y = MATTE
+    const box = new THREE.Box3()
+    for (const o of this.fest) {
+      if (GEHALTEN.has(o.name)) continue
+      o.traverse((x) => {
+        if (!(x as THREE.Mesh).isMesh) return
+        box.setFromObject(x)
+        if (p.x < box.min.x - 0.02 || p.x > box.max.x + 0.02 || p.z < box.min.z - 0.02 || p.z > box.max.z + 0.02) return
+        if (box.max.y <= p.y + 0.03 && box.max.y > y) y = box.max.y
+      })
+    }
+    return y
+  }
+
+  /** Haltungen, in denen die Rechenfigur auf dem Boden liegt oder steht (nicht Flugphase, Hang oder nur auf der Bank) */
+  private amBoden = new WeakMap<Haltung, boolean>()
+
+  private liegtAuf(h: Haltung): boolean {
+    let ja = this.amBoden.get(h)
+    if (ja !== undefined) return ja
+    this.festSpiegeln(false)
+    this.koerper.wurzel.position.set(0, 0, 0)
+    this.koerper.stelle(h)
+    ja = this.koerper.tiefster() < MATTE + 0.02
+    if (!ja && this.modell) {
+      this.modell.uebernehmen(h.boden !== false)
+      const c = this.fest.length || h.boden === false ? this.ausweichen() : new THREE.Vector3()
+      ja = Math.min(...this.punkte().map((p) => p.y)) + c.y < MATTE + 0.02
+    }
+    this.amBoden.set(h, ja)
+    return ja
+  }
+
+  /** Feste Gegenstände stehen gerade gespiegelt (zweite Seite) */
+  private festGespiegelt = false
+
+  /** Zweite Seite: Box, Stuhl, Wand an der Seite wechseln mit der Figur auf die andere Seite */
+  private festSpiegeln(ja: boolean) {
+    if (ja === this.festGespiegelt) return
+    this.festGespiegelt = ja
+    for (const o of this.fest) {
+      o.position.x = -o.position.x
+      o.rotation.y = -o.rotation.y
+      o.rotation.z = -o.rotation.z
+      const basis = this.festBasis.get(o)
+      if (basis) basis.x = -basis.x
+      o.updateMatrixWorld(true)
+    }
+  }
+
   stelle(t: number): Stand {
     const st = standZu(this.d, t, this.haltenS)
+    // Übergang zwischen zwei Haltungen auf dem Boden (z. B. aus dem Stand ins Liegen): auch dazwischen auf dem Boden
+    const uebergang = !!st.enden && this.liegtAuf(st.enden[0]) && this.liegtAuf(st.enden[1])
+    this.festSpiegeln(st.gespiegelt)
     this.koerper.wurzel.position.set(0, 0, 0)
     this.stelleStand(st)
     this.modell?.uebernehmen(st.haltung.boden !== false)
+    // Das Modell hat andere Maße als die Rechenfigur: steht oder liegt diese auf dem Boden, einer Box oder Stufe,
+    // setzt sich auch das Modell dort ab (sonst schwebt es, z. B. auf der Box um die Differenz der Beinlänge)
+    let absenken: THREE.Vector3 | undefined
+    if (uebergang) {
+      const unten = Math.min(...this.punkte().map((p) => p.y))
+      if (unten > MATTE + 0.01) absenken = new THREE.Vector3(0, MATTE - unten, 0)
+    } else if (this.modell) {
+      // der Punkt der Rechenfigur, der einer Fläche am nächsten ist (Standfuß auf der Box, Rücken am Boden …)
+      let tp = new THREE.Vector3(0, Infinity, 0)
+      let auflage = MATTE
+      for (const p of this.koerper.weltPunkte()) {
+        if (p.y - MATTE > tp.y - auflage + 0.6) continue
+        const a = this.auflageUnter(p)
+        if (p.y - a < tp.y - auflage) {
+          tp = p
+          auflage = a
+        }
+      }
+      if (tp.y - auflage < 0.02) {
+        // nur die Haut über dieser Stelle zählt (der freie Fuß darf neben der Box tiefer hängen)
+        const nah = this.punkte().filter((p) => Math.hypot(p.x - tp.x, p.z - tp.z) < 0.15)
+        const unten = nah.length ? Math.min(...nah.map((p) => p.y)) : auflage
+        if (unten > auflage + 0.01) absenken = new THREE.Vector3(0, auflage - unten, 0)
+      }
+    }
     // Nur nötig mit Gegenständen oder ohne Bodenkontakt (sonst steht die Figur schon auf dem Boden)
     this.schub.set(0, 0, 0)
-    if (this.fest.length || st.haltung.boden === false) {
-      const c = this.ausweichen()
+    if (this.fest.length || st.haltung.boden === false || absenken) {
+      const c = this.ausweichen(absenken)
       this.schub.copy(c)
       if (c.lengthSq() > 1e-8) {
         this.koerper.wurzel.position.copy(c)
@@ -1630,6 +1756,8 @@ class Buehne {
 
   /** Vom Nutzer gewischte Drehung (Bogenmaß), Zoom und Verschiebung des Blickpunkts (m), zusätzlich zur Ansicht der Übung */
   blick = { azi: 0, hoehe: 0, nah: 1, x: 0, y: 0 }
+  /** Prüfwerkzeug: Kamera auf ein Gelenk richten (z. B. fuss_l), Abstand in m */
+  fokus: { gelenk: string; abstand: number } | null = null
 
   rahme(seiten: number) {
     const r = new THREE.Vector3(...(BLICK[this.d.ansicht] || BLICK.schraeg)).normalize()
@@ -1637,13 +1765,32 @@ class Buehne {
     const hoehe = THREE.MathUtils.clamp(Math.asin(r.y) + this.blick.hoehe, -0.05, 1.5)
     const dir = new THREE.Vector3(Math.cos(hoehe) * Math.sin(azi), Math.sin(hoehe), Math.cos(hoehe) * Math.cos(azi))
     const fov = rad(this.kamera.fov)
-    const noetig = (this.radius * 1.12) / Math.sin(fov / 2) / Math.min(1, seiten)
     this.kamera.aspect = seiten
     // Verschiebung quer zur Blickrichtung (rechts und oben im Bild)
     const rechts = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize()
     const oben = new THREE.Vector3().crossVectors(dir, rechts).normalize()
-    const ziel = this.mitte.clone().addScaledVector(rechts, this.blick.x).addScaledVector(oben, this.blick.y)
-    this.kamera.position.copy(ziel).addScaledVector(dir, Math.max(1.6, noetig) / this.blick.nah)
+    // Abstand so, dass alle Ecken des Umrisses mit etwas Rand ins Bild passen (statt einer Kugel um den Umriss)
+    let noetig = (this.radius * 1.12) / Math.sin(fov / 2) / Math.min(1, seiten)
+    if (this.rahmen) {
+      const tv = Math.tan(fov / 2), th = tv * seiten
+      const b = this.rahmen
+      let d = 0
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+        const c = new THREE.Vector3(x, y, z).sub(this.mitte)
+        const tiefe = c.dot(dir)
+        d = Math.max(d, tiefe + Math.abs(c.dot(rechts)) / th, tiefe + Math.abs(c.dot(oben)) / tv)
+      }
+      noetig = d * 1.16
+    }
+    const mitte = this.fokus ? this.gelenkOrt(this.fokus.gelenk as never) : this.mitte
+    const ziel = mitte.clone().addScaledVector(rechts, this.blick.x).addScaledVector(oben, this.blick.y)
+    if (this.fokus) {
+      this.kamera.position.copy(ziel).addScaledVector(dir, this.fokus.abstand)
+      this.kamera.lookAt(ziel)
+      this.kamera.updateProjectionMatrix()
+      return
+    }
+    this.kamera.position.copy(ziel).addScaledVector(dir, Math.max(this.rahmen ? 0.9 : 1.6, noetig) / this.blick.nah)
     this.kamera.lookAt(ziel)
     this.kamera.updateProjectionMatrix()
   }
@@ -1878,8 +2025,10 @@ export function pruefansicht(a: { gelenke: boolean; raster: boolean; nackt: bool
 }
 
 /** Standbild zu einer Zeit t (für Prüfungen und Vorschaubilder). */
-export function standbild(canvas: HTMLCanvasElement, d: Dehnung, t: number, haltenS?: number): Stand {
+export function standbild(canvas: HTMLCanvasElement, d: Dehnung, t: number, haltenS?: number, blick?: Partial<Buehne["blick"]>, fokus?: { gelenk: string; abstand: number }): Stand {
   const e: Eintrag = { canvas, buehne: new Buehne(d, haltenS), start: 0, sichtbar: true, anteil: 1, still: false }
+  if (blick) Object.assign(e.buehne.blick, blick)
+  if (fokus) e.buehne.fokus = fokus
   let st: Stand | null = null
   e.melden = (x) => (st = x)
   zeichne(e, t)
@@ -1943,6 +2092,56 @@ export function _schweben(d: Dehnung, haltenS = 8, schritt = 0.5, toleranz = 0.0
     if (ab > toleranz) funde.push({ t, abstand: Math.round(ab * 1000) / 1000 })
   }
   return funde
+}
+
+/** Hilfsmittel, an denen der genannte Körperteil wirklich anliegen muss (gehaltene Gewichte, Bänder, Kabel nicht) */
+const KONTAKT_ARTEN = /^(wand|bank|stuhl|box|schraegbank|tisch|stange|tuer|barren|rolle|ball|kissen|gymnastikball|medizinball)$/
+
+/**
+ * Prüfwerkzeug: berührt der Körperteil, der laut Übung an Wand, Bank, Kiste, Stange … liegt, diese auch? Für jedes
+ * solche Hilfsmittel der kleinste Abstand der Haut rund um diesen Punkt (15 cm) zum Gegenstand über die ganze
+ * Animation. Liefert die Hilfsmittel, bei denen er nie unter die Toleranz kommt.
+ */
+export function _kontakte(d: Dehnung, haltenS = 8, schritt = 0.25, toleranz = 0.03) {
+  const b = new Buehne(d, haltenS)
+  const gruppen = new Map<Hilfsmittel, THREE.Mesh[]>()
+  for (const o of b.fest) {
+    const h = o.userData.hilfsmittel as Hilfsmittel | undefined
+    if (!h || !KONTAKT_ARTEN.test(h.art)) continue
+    const liste = gruppen.get(h) || []
+    o.traverse((x) => (x as THREE.Mesh).isMesh && liste.push(x as THREE.Mesh))
+    gruppen.set(h, liste)
+  }
+  const ergebnis: { art: string; punkt: string; abstand: number; t: number }[] = []
+  if (!gruppen.size) return ergebnis
+  const bestes = new Map<Hilfsmittel, { abstand: number; t: number }>()
+  const box = new THREE.Box3()
+  for (let t = 0; t < b.laenge(); t += schritt) {
+    b.stelle(t)
+    b.szene.updateMatrixWorld(true)
+    const pk = b.punkte()
+    for (const [h, meshes] of gruppen) {
+      const name = ("an" in h ? h.an : "unter" in h ? h.unter : "von" in h ? h.von : null) as Punkt | null
+      if (!name) continue
+      const mitte = b.koerper.punkt(name)
+      // feste Wandfläche (ebene): der Punkt richtet sie nur aus, anliegen darf jeder Körperteil (Hände, Fuß, Knie)
+      // unter dem Körper (Box, Bank, Rolle, Ball): der Punkt richtet es nur aus, berühren darf jeder Körperteil
+      const ganz = (h.art === "wand" && h.ebene !== undefined) || "unter" in h
+      const nah = ganz ? pk : pk.filter((p) => p.distanceTo(mitte) < 0.15)
+      let ab = Infinity
+      for (const m of meshes) {
+        box.setFromObject(m)
+        for (const p of nah.length ? nah : [mitte]) ab = Math.min(ab, box.distanceToPoint(p))
+      }
+      const alt = bestes.get(h)
+      if (!alt || ab < alt.abstand) bestes.set(h, { abstand: ab, t })
+    }
+  }
+  for (const [h, w] of bestes) {
+    const name = "an" in h ? h.an : "unter" in h ? h.unter : "von" in h ? h.von : "?"
+    if (w.abstand > toleranz) ergebnis.push({ art: h.art, punkt: String(name), abstand: Math.round(w.abstand * 1000) / 1000, t: w.t })
+  }
+  return ergebnis
 }
 
 /**

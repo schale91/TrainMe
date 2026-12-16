@@ -60,13 +60,26 @@ public class PausenTimerService extends Service {
     /** letzte gemeldete Sichtbarkeit der Blase (View.VISIBLE, View.GONE ...) oder -1 */
     private int blaseSichtbar = -1;
     private int sichtbarMeldungen;
+    /** Nach dem Ende bleibt die Uhr stehen und zählt hoch, bis man TrainMe öffnet, höchstens so lange */
+    private static final long NACHLAUF_MS = 15 * 60 * 1000;
+    /** Pause ist vorbei, die Uhr wartet darauf, dass man zu TrainMe zurückkehrt */
+    static volatile boolean wartet;
 
     private final Runnable takt = new Runnable() {
         @Override
         public void run() {
             long rest = ende - System.currentTimeMillis();
-            if (rest <= 0) {
-                beenden();
+            if (rest <= 0 && !fertig) beenden();
+            if (fertig) {
+                // Nachlauf: zeigt, wie lange die Pause schon vorbei ist
+                if (-rest > NACHLAUF_MS) {
+                    Protokoll.schreibe(PausenTimerService.this, "nachlauf_ende", "Uhr nach 15 Minuten ohne Rückkehr entfernt", null);
+                    aufraeumen();
+                    stopSelf();
+                    return;
+                }
+                if (zeitAnzeige != null) zeitAnzeige.setText("+" + format(-rest - 999));
+                handler.postDelayed(this, 1000);
                 return;
             }
             if (zeitAnzeige != null) zeitAnzeige.setText(format(rest));
@@ -94,6 +107,7 @@ public class PausenTimerService extends Service {
         text = intent.getStringExtra("text") != null ? intent.getStringExtra("text") : "";
         glocke = intent.getBooleanExtra("glocke", true);
         fertig = false;
+        wartet = false;
         sichtbarMeldungen = 0;
         JSONObject g = Protokoll.geraet(this);
         try {
@@ -151,6 +165,7 @@ public class PausenTimerService extends Service {
     }
 
     private void aufraeumen() {
+        wartet = false;
         handler.removeCallbacksAndMessages(null);
         entferneBlase();
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
@@ -236,13 +251,43 @@ public class PausenTimerService extends Service {
         }
         if (zeitAnzeige != null && blase != null) {
             zeitAnzeige.setText("Los!");
-            titelAnzeige.setText("Nächster Satz");
+            titelAnzeige.setText("Pause vorbei");
             ((GradientDrawable) blase.getBackground()).setColor(Color.parseColor("#1F9E83"));
         }
-        handler.postDelayed(() -> {
-            aufraeumen();
-            stopSelf();
-        }, 4000);
+        if (MainActivity.vorne) {
+            // TrainMe ist offen: die App zeigt den nächsten Satz selbst, die Uhr verschwindet nach kurzem „Los!“
+            handler.removeCallbacks(takt);
+            handler.postDelayed(() -> {
+                aufraeumen();
+                stopSelf();
+            }, 4000);
+            return;
+        }
+        // Außerhalb von TrainMe bleibt die Uhr stehen und zählt hoch, bis man zurückkommt (Wunsch des Inhabers)
+        wartet = true;
+        try {
+            getSystemService(NotificationManager.class).notify(ID_LAUF, nachlaufNotification());
+        } catch (SecurityException ignored) {
+            // Benachrichtigungen nicht erlaubt
+        }
+    }
+
+    private Notification nachlaufNotification() {
+        return new NotificationCompat.Builder(this, KANAL_LAUF)
+            .setSmallIcon(R.drawable.ic_timer)
+            .setContentTitle("Pause vorbei")
+            .setContentText(text.isEmpty() ? "Tippen, weiter mit dem nächsten Satz" : text)
+            .setWhen(ende)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(Color.parseColor("#1F9E83"))
+            .setContentIntent(oeffneApp())
+            .build();
     }
 
     /** Glockenschlag (Kenney „Impact Sounds“, CC0) als Wecker-Ton, damit er auch bei lautlosen Medien zu hören ist */

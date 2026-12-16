@@ -577,6 +577,11 @@ const latKnie = (l: Lat, vor: number, hilfsmittel: Hilfsmittel[], texte: [string
   wdh("schraeg", latHaltung({ ...l, rueck: -vor }, false, vor), latHaltung({ ...l, rueck: -vor }, true, vor), 1.4, { aus: 2.2, halten: 0.4, texte, hilfsmittel, ...extra })
 
 export const KRAFT_ZUG: Record<string, Dehnung> = {
+  // Pullover-Dehnung: wie der Überzug auf der Flachbank, die Hantel bleibt hinter dem Kopf und dehnt Lat und Brust
+  pullover_dehnung: halte("seite", ueberLiegend(100, "leicht", 0.05, HAMMER), ueberLiegend(168, "leicht", 0.05, HAMMER), {
+    hinweis: "Rücken liegt auf der Bank, Füße am Boden; Hantel langsam hinter den Kopf, bis Lat und Brust ziehen.",
+    hilfsmittel: [{ art: "hantel", an: "haende" }, FLACHBANK_KOPF],
+  }),
   klimmzug: klimmzug(OBER),
   klimmzug_gewicht: klimmzug(OBER, { texte: ["Mit Gewicht hochziehen, Kinn über die Stange", "Kontrolliert ablassen"] }),
   klimmzug_untergriff: klimmzug(UNTER_G, { texte: ["Ellbogen eng nach unten, Kinn über die Stange", "In 2 bis 3 Sekunden ablassen"] }),

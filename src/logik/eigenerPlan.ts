@@ -36,7 +36,7 @@ export function mitErsatz(daten: Pick<Daten, "ersatz">, pu: PlanUebung): PlanUeb
   }
   const u = id !== alt ? uebung(id) : undefined
   if (!u) return pu
-  const { prozent: _p, basis: _b, ...rest } = pu
+  const { prozent: _p, basis: _b, max_wdh: _m, ...rest } = pu
   return { ...rest, id, name: u.name }
 }
 
@@ -151,6 +151,25 @@ function nurBand(u: Uebung, lasten: number[]): boolean {
 /** „8“ statt „8 bis 8“ */
 const spanne = (pu: PlanUebung) => (pu.wdh_von === pu.wdh_bis ? String(pu.wdh_von) : pu.wdh_von + " bis " + pu.wdh_bis)
 
+/**
+ * Höchste Zahl sauberer Wiederholungen ohne Band in den letzten sechs Wochen (Klimmzug-Test), null ohne Eintrag.
+ * Die Sätze mit einem Teil der Maximalzahl liegen darunter und verfälschen den Wert nicht.
+ */
+export function maxWiederholungen(daten: Pick<Daten, "protokoll">, id: string, datum: string): { wdh: number; datum: string } | null {
+  const ab = new Date(Date.parse(datum + "T12:00:00Z") - 42 * 86400000).toISOString().slice(0, 10)
+  let best: { wdh: number; datum: string } | null = null
+  for (const p of daten.protokoll)
+    if (p.uebung === id && p.datum < datum && p.datum > ab)
+      for (const s of p.saetze) if (!s.hilfe_band && !s.last && s.wdh > 0 && (!best || s.wdh > best.wdh)) best = { wdh: s.wdh, datum: p.datum }
+  return best
+}
+
+/** Wiederholungen je Satz aus dem Anteil an der Maximalzahl: mindestens 1, bei 3 und 50 bis 60 % also 1 bis 2 */
+export function wdhAusMaximum(max: number, [lo, hi]: [number, number]): { von: number; bis: number } {
+  const von = Math.max(1, Math.floor(max * lo))
+  return { von, bis: Math.max(von, Math.round(max * hi)) }
+}
+
 export function planVorgabe(daten: Daten, pu: PlanUebung, u: Uebung, lasten: number[], datum: string, rolle: Rolle): Vorgabe {
   const rir = pu.rir ?? 2
   // Ältere Übernahmen haben für AMRAP 8 bis 12 gespeichert: bei hohem Prozentsatz unmöglich
@@ -164,6 +183,25 @@ export function planVorgabe(daten: Daten, pu: PlanUebung, u: Uebung, lasten: num
     v.last = mitte
     v.wdh_von = v.wdh_bis = 1
     v.begruendung = "Vorgabe aus deinem Plan: " + (pu.wdh_text || spanne(pu) + " s") + "."
+    // Reserve in Sekunden: eigene Übertragung der Reserve-Skala auf Halteübungen (für Halten nicht geprüft)
+    if (rolle !== "mobil" && u.art !== "mobilitaet") v.begruendung += " Nah am Maximum, aber nicht bis zum Abbruch: etwa 3 bis 5 Sekunden im Tank lassen und unter „noch s“ eintragen."
+    return v
+  }
+  if (u.belastung !== "gewicht" && pu.max_wdh) {
+    v.modell = "doppelt"
+    const m = maxWiederholungen(daten, pu.basis || idVon(pu), datum)
+    const anteil = pu.wdh_text || "ein Teil deiner Maximalzahl"
+    if (m) {
+      const z = wdhAusMaximum(m.wdh, pu.max_wdh)
+      v.wdh_von = z.von
+      v.wdh_bis = z.bis
+      v.begruendung = "Im letzten Test " + m.wdh + " sauber (" + m.datum.split("-").reverse().join(".") + "): " + anteil + " sind " + (z.von === z.bis ? z.von : z.von + " bis " + z.bis) + " je Satz, " + rir + " im Tank."
+      if (m.wdh <= 3) v.begruendung += " Bei so wenigen gilt: lieber 1 saubere als 2 mit Schwung; nach dem letzten Satz 1 bis 2 Negative (oben starten, in 3 bis 5 Sekunden ablassen)."
+    } else {
+      v.wdh_von = 1
+      v.wdh_bis = 3
+      v.begruendung = "Noch kein Test in den letzten sechs Wochen: je Satz etwa die Hälfte von dem, was du sauber schaffst, " + rir + " im Tank. Trag ein, was du geschafft hast."
+    }
     return v
   }
   if (u.belastung !== "gewicht") {
@@ -250,7 +288,9 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
     const rolle = rolleVon(pu, i)
     const vorgabe = planVorgabe(daten, pu, u, u.id.startsWith(FREI) ? [] : lastenFuer(u), datum, rolle)
     if (amPlatz && pu0.hinweis) vorgabe.begruendung = (vorgabe.begruendung + " " + pu0.hinweis).trim()
-    const p: Platz = { rolle, muster: u.muster, uebung: u, vorgabe, warum: [], plantext: planText(pu) }
+    // Klimmzüge nach Maximalzahl: Steht ein Test da, zeigt die Vorgabe die ausgerechneten Wiederholungen statt Prozent
+    const gerechnet = !!pu.max_wdh && !pu.zeit && maxWiederholungen(daten, pu.basis || idVon(pu), datum) !== null
+    const p: Platz = { rolle, muster: u.muster, uebung: u, vorgabe, warum: [], plantext: planText(gerechnet ? { ...pu, wdh_text: undefined, wdh_von: vorgabe.wdh_von, wdh_bis: vorgabe.wdh_bis } : pu) }
     if (pu.gruppe) p.gruppe = pu.gruppe
     return p
   })

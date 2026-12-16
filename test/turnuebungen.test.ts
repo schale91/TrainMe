@@ -16,6 +16,17 @@ describe("Turnübungen im Ganzjahresplan", () => {
       expect(DEHNUNGEN[id], id).toBeDefined()
     }
   })
+  it("alle Übungen aller Tage haben Katalogeintrag und Figur, bei jeder Deckenhöhe", () => {
+    for (const decke of [undefined, 220, 300]) {
+      const fehlt: string[] = []
+      for (const tag of jahresplanTage(0, decke))
+        for (const u of tag.uebungen) {
+          if (!u.id || !uebung(u.id)) fehlt.push(`${tag.nr} ${u.name}: kein Katalogeintrag`)
+          else if (!DEHNUNGEN[u.id]) fehlt.push(`${tag.nr} ${u.name}: keine Figur`)
+        }
+      expect([...new Set(fehlt)], `Decke ${decke ?? "ohne Angabe"}`).toEqual([])
+    }
+  })
   it("Tag 2 nutzt die Katalogübungen statt freier Übungen", () => {
     const ids = jahresplanTage(0, 220)[1].uebungen.map((u) => u.id)
     for (const id of NEU) expect(ids).toContain(id)
