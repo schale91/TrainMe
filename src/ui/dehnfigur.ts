@@ -1499,7 +1499,18 @@ class Buehne {
         // nur von oben eingesunken zählt, seitlich (Füße am Kasten) schiebt die Figur weg
         if (v && v.y > 0.7 * v.length()) tief = Math.max(tief, v.length())
       }
-      if (tief < 0.005) continue
+      // Sitz unter dem Gesäß, das in der Zielhaltung knapp darüber schwebt (Box Squat, Sitzen am Stuhl): der Sitz
+      // wächst bis zu 15 cm an das Gesäß heran; weiter weg ist die Zielhaltung ein Stand (Aufstehen vom Stuhl)
+      if (tief < 0.005) {
+        const unterGesaess = (sitz.userData.hilfsmittel as { unter?: string } | undefined)?.unter === "gesaess"
+        if (!unterGesaess) continue
+        const bb = new THREE.Box3().setFromObject(sitz)
+        const ueber = pk.filter((p) => p.x >= bb.min.x && p.x <= bb.max.x && p.z >= bb.min.z && p.z <= bb.max.z && p.y + unten > bb.max.y - 0.02)
+        if (!ueber.length) continue
+        const luecke = Math.min(...ueber.map((p) => p.y + unten)) - bb.max.y
+        if (luecke < 0.01 || luecke > 0.15) continue
+        tief = -luecke
+      }
       tief = Math.min(tief, grenzen(sitz).oben - 0.06)
       for (const m of teile) {
         const g = grenzen(m)
@@ -2114,7 +2125,8 @@ export function _kontakte(d: Dehnung, haltenS = 8, schritt = 0.25, toleranz = 0.
       if (!name) continue
       const mitte = b.koerper.punkt(name)
       // feste Wandfläche (ebene): der Punkt richtet sie nur aus, anliegen darf jeder Körperteil (Hände, Fuß, Knie)
-      const ganz = h.art === "wand" && h.ebene !== undefined
+      // unter dem Körper (Box, Bank, Rolle, Ball): der Punkt richtet es nur aus, berühren darf jeder Körperteil
+      const ganz = (h.art === "wand" && h.ebene !== undefined) || "unter" in h
       const nah = ganz ? pk : pk.filter((p) => p.distanceTo(mitte) < 0.15)
       let ab = Infinity
       for (const m of meshes) {

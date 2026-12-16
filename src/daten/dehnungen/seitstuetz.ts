@@ -110,21 +110,21 @@ const BANK_KNIE = { art: "bank" as const, unter: "knie_l" as const, hoehe: 0.45,
 const BANK_FUSS = { art: "bank" as const, unter: "fuss_l" as const, hoehe: 0.45, quer: true }
 
 export const SEITSTUETZ: Record<string, Dehnung> = {
-  copenhagen: halte("vorn", seitstuetz(true, false, UNTEN_BODEN), seitstuetz(true, true, UNTEN_HOCH), {
+  copenhagen: halte("schraeg", seitstuetz(true, false, UNTEN_BODEN), seitstuetz(true, true, UNTEN_HOCH), {
     ein: 1.5,
     aus: 2,
     seiten: true,
     hinweis: "Oberer Fuß auf der Bank, Unterarm am Boden, Körper als Linie, unteres Bein zur Bank heben.",
     hilfsmittel: [BANK_FUSS],
   }),
-  copenhagen_kurz: halte("vorn", seitstuetz(false, false, UNTEN_KURZ(22)), seitstuetz(false, true, UNTEN_KURZ(22)), {
+  copenhagen_kurz: halte("schraeg", seitstuetz(false, false, UNTEN_KURZ(22)), seitstuetz(false, true, UNTEN_KURZ(22)), {
     ein: 1.5,
     aus: 2,
     seiten: true,
     hinweis: "Oberes Knie auf der Bank, Unterarm am Boden, Becken hoch, Körper von Kopf bis Knie als Linie.",
     hilfsmittel: [BANK_KNIE],
   }),
-  copenhagen_dynamisch: wdh("vorn", seitstuetz(true, false, UNTEN_BODEN), seitstuetz(true, true, UNTEN_HOCH), 1.4, {
+  copenhagen_dynamisch: wdh("schraeg", seitstuetz(true, false, UNTEN_BODEN), seitstuetz(true, true, UNTEN_HOCH), 1.4, {
     aus: 1.8,
     seiten: true,
     texte: ["Becken heben, unteres Bein zur Bank", "Becken und unteres Bein langsam absenken"],
