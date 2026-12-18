@@ -285,9 +285,15 @@ Das fotorealistische Modell ist lizenziert und liegt deshalb nicht im öffentlic
 
 Nach jedem abgehakten Satz läuft die Pause. In der Android-App übernimmt ein Vordergrunddienst: Restzeit in der Benachrichtigung (auch auf dem Sperrbildschirm) und, wenn erlaubt, als verschiebbare Uhr über allen anderen Apps. Am Ende klingelt und vibriert es. Ist man dabei nicht in TrainMe (ab 0.57), bleibt die Uhr grün mit „Pause vorbei“ stehen und zählt hoch, wie lange die Pause schon vorbei ist, bis man TrainMe wieder öffnet (Tippen auf die Uhr öffnet TrainMe); nach 15 Minuten verschwindet sie von selbst. Ist TrainMe offen, verschwindet sie wie bisher nach kurzem „Los!“.
 
-## 7a. Chat mit Claude im Training (ab 0.50)
+## 7a. Chat mit Claude im Training (ab 0.50, Änderungen am Tag ab 0.52)
 
 Nur mit Lebenswelt und nur für den Inhaber: oben rechts im Training ein Sprechblasen-Knopf. Die Nachricht geht mit einer kurzen Lage (Datum, Uhrzeit, Einheit, Plan des Tages, aktuelle Übung mit Satz, schon abgehakte Sätze) an die Datenbank der Lebenswelt, die Claude fragt; der API-Schlüssel liegt nur dort. Der Chat beantwortet Fragen und notiert Wünsche (App, Plan, Fehler, Frage). Er ändert selbst nichts. Wünsche werden abends von Claude Code gesichtet, Planwünsche erst nach Prüfung der Belege (siehe CLAUDE.md, „Trainingsplan: erst prüfen, dann bauen“); Stand und Antwort erscheinen unter „Deine Wünsche“ im Chat. Ohne Lebenswelt, in der Fitness-Welt und bei älteren Lebenswelt-Versionen gibt es den Knopf nicht.
+
+Ab 0.52 ändert der Chat die laufende Einheit sofort (Wunsch des Inhabers, 15.12.2026): Übung tauschen, Sätze, Wiederholungen, Sekunden oder Reserve anpassen, offene Sätze weglassen, eine Übung anhängen. Die App schickt dafür die Übungen des Tages mit Nummer und ID und je Stelle bis zu acht Ersatzübungen, die an diesem Ort erlaubt sind; Claude darf nur diese IDs nehmen, die App prüft das noch einmal (`logik/kiAenderung.ts`). Abgehakte Sätze bleiben immer, getauscht wird nach dem ersten abgehakten Satz nicht mehr an Ort und Stelle, sondern die restlichen Sätze kommen mit der neuen Übung ans Ende. Während Claude antwortet, ist der Bildschirm grau mit Ladebalken; danach zeigt eine Meldung die Änderungen mit „Rückgängig“. Die Änderungen gelten nur für heute und bleiben im Entwurf des Tages, auch vor dem Start. Künftige Tage, Steigerung, Prozente und Tests ändert der Chat nicht, das bleibt ein Wunsch für die Prüfung am Abend.
+
+Beleg: Die Vorgabe am Tag nach der eigenen Leistung anzupassen (Last oder Umfang nach Reserve und Tagesform), bringt in Studien mindestens so viel Kraft wie feste Vorgaben (Hickmott 2022, Meta-Analyse, mäßige Evidenz; Helms 2016). Dass Claude eine leichtere Stufe wählt, wenn eine Vorgabe deutlich nicht zu schaffen ist, folgt daraus. Welche Stufe oder Ersatzübung im Einzelfall passt, ist Trainerwissen von Claude und nicht einzeln belegt; deshalb nur Übungen desselben Bewegungsmusters aus dem Katalog, und alles ist rückgängig zu machen.
+
+Den Claude-Schlüssel trägt man unter Profil, Gruppe App, „Chat mit Claude“ ein. Er geht einmal an die Datenbank, wird dort bei Anthropic geprüft und gespeichert; die App behält ihn nicht.
 
 ## 8. Dein Weg und 1-%-Methode
 

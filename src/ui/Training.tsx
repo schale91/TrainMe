@@ -47,6 +47,7 @@ import { fehlendeRueckmeldung, gefuehleFuer, nurDehnen, type Gefuehl } from "../
 import Ablauf from "./Ablauf"
 import { ablaufPlan, type AblaufSchritt } from "../logik/ablauf"
 import { trainingsKontext } from "../logik/kiChat"
+import { aenderungenAnwenden, auswahlListe, type ChatAenderung } from "../logik/kiAenderung"
 
 type Eingabe = Satz & { fertig: boolean }
 /** ort: Kennung des Orts (Name, Geräte, Gewichte), für den die Vorgaben gerechnet wurden */
@@ -139,7 +140,8 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     let e = ladeEntwurf(schluessel)
     // Plantag ohne begonnenes Training: Weicht der Entwurf vom Plan ab (z. B. weil der Tag auf einem anderen Gerät
     // angepasst wurde), gilt der Plan. Abgehakte Sätze gehen dabei nie verloren.
-    if (e && einheit.plan_nr !== undefined && !hatFortschritt(e)) {
+    // Was Claude im Chat für heute geändert hat, bleibt aber auch vor dem Start
+    if (e && einheit.plan_nr !== undefined && !hatFortschritt(e) && !(e.angepasst || []).includes("ki")) {
       const gleich = e.plaetze.length === einheit.plaetze.length && e.plaetze.every((p, i) => p.uebung.id === einheit.plaetze[i].uebung.id && (e as Entwurf).saetze[i]?.length === einheit.plaetze[i].vorgabe.saetze)
       if (!gleich) e = null
     }
@@ -891,6 +893,46 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     setSaetze(saetze.map((ss, k) => (k === i ? rirNeuZielen(ss, zAlt, zNeu).map((s) => (s.fertig || s.wdh !== mitteAlt ? s : { ...s, wdh: mitteNeu })) : ss)))
   }
 
+  /** Übung für eine Änderung aus dem Chat: schon heute dabei oder aus dem Katalog, erlaubt und an diesem Ort möglich */
+  const kiUebung = (id: string): Uebung | null => {
+    const da = plaetze.find((p) => p.uebung.id === id)?.uebung
+    if (da) return da
+    if (id.startsWith(FREI)) return null
+    const u = uebungMit(id)
+    return u && erlaubt(profil, u) && passtAnOrt(u, ort) ? u : null
+  }
+  /** Änderungen aus dem Chat sofort übernehmen, mit Meldung und „Rückgängig“. true: es wurde etwas geändert. */
+  const kiAnwenden = (liste: ChatAenderung[]): boolean => {
+    const r = aenderungenAnwenden(plaetze, saetze, liste, {
+      uebungFuer: kiUebung,
+      platzMit: (alt, u) => platzMit(profil, daten, einheit.datum, ort, alt, u),
+      start,
+      rirZiele: (u, v, n) => rirZiele(u, v, n, reha),
+    })
+    if (!r.texte.length) {
+      if (r.abgelehnt.length) meldung("Claude wollte etwas ändern, das ging nicht", { description: r.abgelehnt.join(" "), duration: 8000 })
+      return false
+    }
+    const vorher = { plaetze, saetze, angepasst }
+    setPlaetze(r.plaetze)
+    setSaetze(r.saetze)
+    setAngepasst([...angepasst, "ki"])
+    meldung("Plan für heute angepasst", {
+      description: [...r.texte, ...r.abgelehnt].join("\n"),
+      duration: 12000,
+      icon: <Sym name="haken" groesse={18} farbe="var(--gruen)" />,
+      action: {
+        label: "Rückgängig",
+        onClick: () => {
+          setPlaetze(vorher.plaetze)
+          setSaetze(vorher.saetze)
+          setAngepasst(vorher.angepasst)
+        },
+      },
+    })
+    return true
+  }
+
   // Welche Muskeln der Tag trainiert (nur Krafttage)
   const tagMuskeln = tagMuskelnText(plaetze, 4)
 
@@ -947,7 +989,11 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
   return (
     <Seite titel={einheit.titel} untertitel={datumText(einheit.datum) + " · " + ort.name + " · etwa " + einheit.minuten + " min"} zurueck={{ text: "Zurück", onClick: props.zurueck }} rechts={
         <span className="navrechts">
-          <KiChat tag={einheit.datum} kontext={() => trainingsKontext({ datum: einheit.datum, einheit: einheit.titel, plaetze, saetze, aktiv: aktiveUebung, version: __VERSION__ })} />
+          <KiChat
+            tag={einheit.datum}
+            kontext={() => trainingsKontext({ datum: einheit.datum, einheit: einheit.titel, plaetze, saetze, aktiv: aktiveUebung, version: __VERSION__, auswahl: auswahlListe(plaetze, (i) => alternativen(profil, ort, plaetze[i].muster, plaetze[i].uebung.id)) })}
+            anwenden={kiAnwenden}
+          />
           <span className="satzzaehler">{erledigt}/{gesamt}</span>
         </span>
       }
