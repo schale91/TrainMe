@@ -164,6 +164,18 @@ export function maxWiederholungen(daten: Pick<Daten, "protokoll">, id: string, d
   return best
 }
 
+/**
+ * Beste Haltezeit beim letzten Mal (höchstens vier Wochen zurück), null ohne Eintrag. Sätze mit 0 Sekunden zählen
+ * mit: Sie zeigen, dass die Stufe noch nicht ging.
+ */
+export function letzteHaltezeit(daten: Pick<Daten, "protokoll">, id: string, datum: string): { sekunden: number; datum: string } | null {
+  const ab = new Date(Date.parse(datum + "T12:00:00Z") - 28 * 86400000).toISOString().slice(0, 10)
+  let letzte: Protokoll | null = null
+  for (const p of daten.protokoll) if (p.uebung === id && p.datum < datum && p.datum > ab && p.saetze.length && (!letzte || p.datum > letzte.datum)) letzte = p
+  if (!letzte) return null
+  return { sekunden: Math.max(0, ...letzte.saetze.map((s) => s.sekunden || 0)), datum: letzte.datum }
+}
+
 /** Wiederholungen je Satz aus dem Anteil an der Maximalzahl: mindestens 1, bei 3 und 50 bis 60 % also 1 bis 2 */
 export function wdhAusMaximum(max: number, [lo, hi]: [number, number]): { von: number; bis: number } {
   const von = Math.max(1, Math.floor(max * lo))
@@ -184,7 +196,19 @@ export function planVorgabe(daten: Daten, pu: PlanUebung, u: Uebung, lasten: num
     v.wdh_von = v.wdh_bis = 1
     v.begruendung = "Vorgabe aus deinem Plan: " + (pu.wdh_text || spanne(pu) + " s") + "."
     // Reserve in Sekunden: eigene Übertragung der Reserve-Skala auf Halteübungen (für Halten nicht geprüft)
-    if (rolle !== "mobil" && u.art !== "mobilitaet") v.begruendung += " Nah am Maximum, aber nicht bis zum Abbruch: etwa 3 bis 5 Sekunden im Tank lassen und unter „noch s“ eintragen."
+    if (rolle !== "mobil" && u.art !== "mobilitaet") {
+      // Blieb das letzte Mal deutlich unter der Planzeit, zählt das Geschaffte: Ziel 2 Sekunden darüber, mindestens 3.
+      // Steigerung knapp über dem Geschafften: allgemeines Prinzip der progressiven Belastung; die 2 Sekunden sind
+      // eigene Festlegung.
+      const l = letzteHaltezeit(daten, idVon(pu), datum)
+      if (l && l.sekunden < pu.wdh_von) {
+        v.last = Math.min(mitte, Math.max(3, l.sekunden + 2))
+        if (v.last < mitte) v.unter_plan = true
+        v.begruendung = "Letztes Mal (" + l.datum.split("-").reverse().join(".") + ") höchstens " + l.sekunden + " s, der Plan sieht " + (pu.wdh_text || spanne(pu) + " s") + " vor: heute " + v.last + " s je Satz, sauber gehalten."
+        if (l.sekunden <= 2)
+          v.begruendung += (idVon(pu).startsWith("front_lever") ? " Hält die Stufe noch gar nicht, mach sie leichter: Knie enger an die Brust oder ein Band um die Stange unter die Hüfte." : " Hält es noch gar nicht, mach es leichter, etwa mit den Füßen leicht auf einer Kiste.") + " Mehrere kurze saubere Versuche zählen mehr als ein wackeliger."
+      } else v.begruendung += " Nah am Maximum, aber nicht bis zum Abbruch: etwa 3 bis 5 Sekunden im Tank lassen und unter „noch s“ eintragen."
+    }
     return v
   }
   if (u.belastung !== "gewicht" && pu.max_wdh) {

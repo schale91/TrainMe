@@ -104,6 +104,7 @@ export const GERAETE: { id: Geraet; name: string; gruppe: string; text?: string;
   { id: "band", name: "Widerstandsbänder", gruppe: "klein" },
   { id: "mini_band", name: "Mini-Bänder", gruppe: "klein" },
   { id: "schlingentrainer", name: "Schlingentrainer (TRX)", gruppe: "klein" },
+  { id: "ringe_decke", name: "Ringe an Decke oder Balken", gruppe: "klein", text: "Ringe oder Schlingentrainer an einem Deckenhaken oder Balken, nicht an der Tür: Erst damit gibt es Muscle-up und False-Grip an den Ringen" },
   { id: "gymnastikball", name: "Gymnastikball", gruppe: "klein" },
   { id: "box", name: "Box oder Stufe", gruppe: "klein" },
   { id: "matte", name: "Matte", gruppe: "klein" },

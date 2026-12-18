@@ -53,6 +53,8 @@ interface Woche {
   art: WochenArt
   /** Niedrigste Decke der Trainingsorte in cm; fehlt sie, gilt der Plan ohne Einschränkung */
   decke?: number
+  /** false: keine Ringe an Decke oder Balken (Muscle-up-Stufen an der Stange ersetzt); fehlt es, gilt der Plan ohne Einschränkung */
+  ringe?: boolean
 }
 
 /** Passt die Katalogübung unter die Decke dieser Woche? */
@@ -341,6 +343,18 @@ function muscleUp(w: Woche, donnerstag: boolean): PlanUebung[] {
   const t = tief(w)
   const DECKE = " Kommt der Kopf über der Stange der Decke nahe, an tief gehängten Ringen ziehen (Ringe zur Brust)."
   const TIEF = "Ringe etwa auf Brusthöhe hängen, damit der Kopf im Stütz unter der Decke bleibt. "
+  // Ohne Ringe an Decke oder Balken (Schlingentrainer an der Tür trägt kein freies Hängen): Zug- und Stützkraft an
+  // Stange und Barren, die Muscle-up-Stufen kommen, sobald Ringe hängen. Auswahl der Ersatzübungen: eigene Ableitung.
+  if (w.ringe === false) {
+    const OHNE = " Muscle-up-Stufen brauchen Ringe an einem Deckenhaken oder Balken. Sobald sie hängen, unter Profil, Orte und Geräte „Ringe an Decke oder Balken“ anhaken."
+    const stangeHang = (s: number) => halten("false_grip_hang", "False-Grip-Hang an der Stange", saetzeIn(w, s), steig(w, 10, 2, w.teil === 1 ? 20 : 25), { ...g, hinweis: "Handwurzel oben auf der Stange, Handgelenk darüber gebeugt, Schultern aktiv. Kiste unter die Füße, wenn es noch nicht frei geht." })
+    const negativ = () => frei("Klimmzug, langsam ablassen", 3, 2, 2, "Oben starten (Kiste oder Sprung), in 4 bis 5 Sekunden ganz ablassen. Ohne Gewicht eintragen." + OHNE, "klimmzug_exzentrisch_betont")
+    const explosiv = () => (t ? frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen." + DECKE, "klimmzug_explosiv") : frei("Brust-zur-Stange-Klimmzug", 3, 3, 3, "Explosiv ziehen, bis die Brust die Stange berührt. Ohne Gewicht eintragen.", "klimmzug_brust_zur_stange"))
+    if (w.phase === 1) return donnerstag ? [negativ(), stangeHang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen." + (t ? DECKE : ""), "klimmzug_explosiv"), stangeHang(2)]
+    if (w.teil === 3) return donnerstag ? [negativ()] : [explosiv(), stangeHang(2)]
+    if (w.teil === 4) return donnerstag ? [negativ()] : [frei("False-Grip-Klimmzug an der Stange", 3, 3, 3, "Mit False Grip ziehen, Brust zur Stange. Ohne Gewicht eintragen.", "klimmzug_false_grip")]
+    return [{ ...explosiv(), saetze: saetzeIn(w, w.phase === 4 ? 3 : 4), hinweis: (explosiv().hinweis || "") + OHNE }]
+  }
   if (w.phase === 1) return donnerstag ? [frei("Muscle-up-Übergang an tiefen Ringen", 3, 3, 3, "Füße am Boden, langsam vom Zug in den Stütz drehen. Ohne Gewicht eintragen.", "muscle_up_uebergang_tief"), hang(2)] : [frei("Explosiver Klimmzug", 3, 3, 3, "So schnell wie möglich hochziehen, Ziel Brusthöhe. Weit weg vom Versagen." + (t ? DECKE : ""), "klimmzug_explosiv"), hang(2)]
   if (w.teil === 3)
     return donnerstag
@@ -641,11 +655,11 @@ function hinweisVon(w: Woche, tag: number): string | undefined {
  * Alle Tage des Jahresplans, nummeriert ab ab + 1 (fünf je Woche, Montag bis Freitag). decke: niedrigste Decke der
  * Trainingsorte in cm; ohne Angabe der Plan ohne Einschränkung.
  */
-export function jahresplanTage(ab = 0, decke?: number): PlanTag[] {
+export function jahresplanTage(ab = 0, decke?: number, ringe?: boolean): PlanTag[] {
   const aus: PlanTag[] = []
   for (let nr = 1; nr <= JAHRESPLAN_WOCHEN; nr++) {
-    const w: Woche = { ...wocheVon(nr), decke }
-    const tage = [tagA(w), tagB(w), tagC(w), tagD(w), tagE(w)]
+    const w: Woche = { ...wocheVon(nr), decke, ...(ringe === false ? { ringe } : {}) }
+    const tage = [tagA(w), tagB(w), tagC(w), tagD(w), tagE(w)].map(gruppenAngleichen)
     tage.forEach((uebungen, t) => {
       const tag: PlanTag = { nr: ab + aus.length + 1, titel: TITEL[t], woche: nr, abschnitt: abschnittVon(w), uebungen }
       const h = hinweisVon(w, t)
@@ -656,8 +670,18 @@ export function jahresplanTage(ab = 0, decke?: number): PlanTag[] {
   return aus
 }
 
+/**
+ * Übungen einer Gruppe laufen als Runde (Supersatz, Turnblock): alle mit gleich vielen Sätzen, sonst zeigt der Plan
+ * eine andere Zahl, als das Training dann durchläuft. Die größte Zahl gilt (so lief die Runde bisher schon).
+ */
+function gruppenAngleichen(uebungen: PlanUebung[]): PlanUebung[] {
+  const max = new Map<string, number>()
+  for (const u of uebungen) if (u.gruppe) max.set(u.gruppe, Math.max(max.get(u.gruppe) ?? 0, u.saetze))
+  return uebungen.map((u) => (u.gruppe && max.get(u.gruppe)! !== u.saetze ? { ...u, saetze: max.get(u.gruppe)! } : u))
+}
+
 /** Fassung des Plans; steigt, wenn sich Inhalte ändern, die laufende Pläne übernehmen sollen */
-export const JAHRESPLAN_FASSUNG = 5
+export const JAHRESPLAN_FASSUNG = 6
 
 /**
  * Niedrigste Decke der Orte, an denen laut Wochenplan trainiert wird (sonst die des ersten Orts). Der Plan läuft
@@ -670,6 +694,18 @@ export function planDecke(d: Pick<Daten, "profil">): number | undefined {
   const orte = (genutzt.some((o) => !!o) ? genutzt : [p.orte[0]]).filter((o) => !!o)
   const hoehen = orte.map((o) => o.deckenhoehe_cm).filter((x) => x > 0)
   return hoehen.length ? Math.min(...hoehen) : undefined
+}
+
+/**
+ * Hängen an den Trainingsorten Ringe an Decke oder Balken? false nur, wenn Orte eingetragen sind und keiner sie hat;
+ * ohne Profil gilt der Plan ohne Einschränkung (undefined).
+ */
+export function planRinge(d: Pick<Daten, "profil">): boolean | undefined {
+  const p = d.profil
+  if (!p || !p.orte?.length) return undefined
+  const genutzt = (p.woche || []).filter((t) => t.art === "training").map((t) => p.orte[t.ort ?? 0])
+  const orte = (genutzt.some((o) => !!o) ? genutzt : [p.orte[0]]).filter((o) => !!o)
+  return orte.some((o) => (o.geraete || []).includes("ringe_decke")) ? undefined : false
 }
 
 /** Stelle in plan.tage, an der die 52 Wochen beginnen; -1, wenn sie nicht vollständig drin stehen */
@@ -686,7 +722,7 @@ function jahresplanBeginn(tage: PlanTag[]): number {
 /** Läuft ein Jahresplan, dessen offene Tage nicht zu dieser Fassung oder zur Deckenhöhe passen? */
 export function jahresplanVeraltet(d: Pick<Daten, "profil" | "eigenerPlan">): boolean {
   const plan = d.eigenerPlan
-  return !!plan && plan.quelle === "jahresplan" && !(plan.fassung === JAHRESPLAN_FASSUNG && plan.decke_cm === planDecke(d))
+  return !!plan && plan.quelle === "jahresplan" && !(plan.fassung === JAHRESPLAN_FASSUNG && plan.decke_cm === planDecke(d) && plan.ringe === planRinge(d))
 }
 
 /**
@@ -701,7 +737,7 @@ export function jahresplanAnpassen(d: Daten): number {
   let anders = 0
   if (i >= 0) {
     const ab = letzterPlanTag(d)
-    const neu = jahresplanTage(plan.tage[i].nr - 1, decke)
+    const neu = jahresplanTage(plan.tage[i].nr - 1, decke, planRinge(d))
     plan.tage = plan.tage.map((t, k) => {
       const n = neu[k - i]
       if (!n || n.nr !== t.nr || t.nr <= ab) return t
@@ -712,6 +748,9 @@ export function jahresplanAnpassen(d: Daten): number {
   plan.fassung = JAHRESPLAN_FASSUNG
   if (decke === undefined) delete plan.decke_cm
   else plan.decke_cm = decke
+  const ringe = planRinge(d)
+  if (ringe === undefined) delete plan.ringe
+  else plan.ringe = ringe
   return anders
 }
 
@@ -772,8 +811,10 @@ export function jahresplanStarten(d: Daten, heute: string): number {
   const alt = d.eigenerPlan?.tage ?? []
   const bleibt = alt.filter((t) => t.nr <= ab)
   const decke = planDecke(d)
-  d.eigenerPlan = { name: JAHRESPLAN, quelle: "jahresplan", start: heute, tage: [...bleibt, ...jahresplanTage(ab, decke)], fassung: JAHRESPLAN_FASSUNG }
+  const ringe = planRinge(d)
+  d.eigenerPlan = { name: JAHRESPLAN, quelle: "jahresplan", start: heute, tage: [...bleibt, ...jahresplanTage(ab, decke, ringe)], fassung: JAHRESPLAN_FASSUNG }
   if (decke !== undefined) d.eigenerPlan.decke_cm = decke
+  if (ringe !== undefined) d.eigenerPlan.ringe = ringe
   // Anpassungen einzelner Tage gehörten zu den alten Tagen mit denselben Nummern
   if (d.tagplan) for (const k of Object.keys(d.tagplan)) if (Number(k) > ab) delete d.tagplan[k]
   if (d.profil) {

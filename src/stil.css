@@ -766,6 +766,11 @@ h4 {
   background-image: none;
   text-align-last: center;
 }
+/* „Im Tank“ beim schweren Satz noch nicht gewählt */
+.mini select.offen {
+  outline: 2px solid var(--akzent);
+  background-color: var(--akzent-zart);
+}
 .haken {
   flex: 0 0 42px !important;
   width: 42px;

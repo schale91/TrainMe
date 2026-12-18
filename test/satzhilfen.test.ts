@@ -24,8 +24,12 @@ describe("Topsatz mit Back-off-Sätzen", () => {
     expect(backoffNachTopsatz(s(80, 5, 2), 5, 2, lasten)?.last).toBe(72.5)
     // Topsatz schwerer als gedacht (0 im Tank): Back-off leichter
     expect(backoffNachTopsatz(s(80, 5, 0), 5, 2, lasten)!.last).toBeLessThan(72.5)
-    // Topsatz viel zu leicht: Back-off höchstens so schwer wie der Topsatz
-    expect(backoffNachTopsatz(s(60, 12, 5), 5, 2, lasten)!.last).toBeLessThanOrEqual(60)
+    // Topsatz viel zu leicht: Back-off darf schwerer werden, aber höchstens 15 % über dem Topsatz
+    const b = backoffNachTopsatz(s(60, 12, 5), 5, 2, lasten)!.last
+    expect(b).toBeGreaterThan(60)
+    expect(b).toBeLessThanOrEqual(69)
+    // Kurzhanteln in 2-kg-Schritten: 18 × 5 mit 5+ im Tank, Back-off 8 mit 4 im Tank, bleibt bei höchstens 20 kg
+    expect(backoffNachTopsatz(s(18, 5, 5), 8, 4, [10, 12, 14, 16, 18, 20, 22])!.last).toBeLessThanOrEqual(20)
   })
 
   it("das Maximum kommt aus dem Topsatz, die leichteren Back-off-Sätze ziehen es nicht nach unten", () => {

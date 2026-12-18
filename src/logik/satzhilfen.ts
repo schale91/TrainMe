@@ -48,8 +48,9 @@ export function backoffNachTopsatz(top: Satz, zielWdh: number, zielRir: number, 
   const max = e1rm(top)
   if (!max || !top.last) return null
   const passend = max / (1 + (zielWdh + zielRir) / 30)
-  // War der Topsatz viel zu leicht, höchstens so schwer wie der Topsatz
-  return { last: Math.min(backoffLast(passend, lasten), top.last), max }
+  // War der Topsatz zu leicht, dürfen die nächsten Sätze schwerer werden, aber höchstens 15 % über dem Topsatz: Die
+  // Schätzung aus einem leichten Satz mit viel Reserve ist ungenau (eigene Festlegung).
+  return { last: Math.min(backoffLast(passend, lasten), lastAbrunden(top.last * 1.15, lasten)), max }
 }
 
 /** Leergewicht der Stange, wenn die Last mit Scheiben auf einer Stange entsteht, sonst 0. */
