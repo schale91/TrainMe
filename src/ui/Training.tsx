@@ -49,7 +49,8 @@ import { ablaufPlan, type AblaufSchritt } from "../logik/ablauf"
 import { trainingsKontext } from "../logik/kiChat"
 import { aenderungenAnwenden, auswahlListe, type ChatAenderung } from "../logik/kiAenderung"
 
-type Eingabe = Satz & { fertig: boolean }
+/** rir_offen: „Im Tank“ beim schweren Satz noch nicht gewählt (nicht vorbelegt, weil daraus die nächsten Sätze folgen) */
+type Eingabe = Satz & { fertig: boolean; rir_offen?: boolean }
 /** ort: Kennung des Orts (Name, Geräte, Gewichte), für den die Vorgaben gerechnet wurden */
 /** Farben der Supersatz-Gruppen (A, B, C, …), gut unterscheidbar in hell und dunkel */
 const SUPER_FARBEN = ["#f2c94c", "#ff8a3d", "#18a999", "#e2479b", "#3d8bff"]
@@ -86,8 +87,19 @@ function ladeEntwurf(schluessel: string): Entwurf | null {
   }
 }
 
+/**
+ * Einzelner schwerer Satz im Plan, dem dieselbe Übung mit Back-off-Sätzen folgt (z. B. „Bankdrücken (schwerer Satz)“):
+ * Stelle der folgenden Zeile, sonst -1.
+ */
+export function backoffZeile(plaetze: Platz[], i: number): number {
+  const p = plaetze[i]
+  if (!p || p.uebung.belastung !== "gewicht" || p.vorgabe.saetze !== 1) return -1
+  const j = plaetze.findIndex((x, y) => y > i && x.uebung.id === p.uebung.id)
+  return j > i ? j : -1
+}
+
 /** Sätze zum Start. Mit Topsatz: Satz 1 mit dem vorgeschlagenen Gewicht, die übrigen etwa 10 % leichter. */
-function startSaetze(p: Platz, daten: Daten, form: Satzform = "gleich", lasten: number[] = []): Eingabe[] {
+export function startSaetze(p: Platz, daten: Daten, form: Satzform = "gleich", lasten: number[] = [], schwer = false): Eingabe[] {
   const v = p.vorgabe
   const letzte = verlauf(daten, p.uebung.id).slice(-1)[0]
   const last = v.last !== null && p.uebung.belastung === "gewicht" ? v.last : letzte && letzte.saetze[0] && p.uebung.belastung === "gewicht" ? letzte.saetze[0].last : null
@@ -98,7 +110,10 @@ function startSaetze(p: Platz, daten: Daten, form: Satzform = "gleich", lasten: 
     if (p.uebung.belastung === "distanz") return { last: null, wdh: 1, rir: 4, fertig: false }
     // Vorbelegt mit der Mitte des Bereichs: Wer nur abhakt, trägt keine zu optimistischen Werte ein
     const band = bandhilfeMoeglich(p.uebung) ? daten.bandhilfe?.[p.uebung.id] : undefined
-    return { last, wdh: mitte(v), rir: rirJeSatz[k] ?? v.rir, fertig: false, ...(band ? { hilfe_band: band, hilfe_kg: hilfeKg(daten, band) } : {}) }
+    // Schwerer Satz: „Im Tank“ bleibt offen. Wer nur abhakt, speichert sonst die Planreserve, und die nächsten
+    // Sätze würden aus einem Wert gerechnet, der nie so war.
+    const offen = (schwer && k === 0) || (form === "topsatz" && k === 0 && p.uebung.belastung === "gewicht" && v.saetze >= 2)
+    return { last, wdh: mitte(v), rir: rirJeSatz[k] ?? v.rir, fertig: false, ...(offen ? { rir_offen: true } : {}), ...(band ? { hilfe_band: band, hilfe_kg: hilfeKg(daten, band) } : {}) }
   })
   // Dropsatz: der letzte Satz bekommt die Drop-Stufen
   if (form === "drop") return saetze.map((s, k) => (k === saetze.length - 1 ? alsDropsatz(s, lasten) : s))
@@ -135,7 +150,11 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
   const mitKh = (i: number) => khDrop(plaetze[i].uebung, lastGeraet(plaetze[i].uebung, ort), ort)
   const formVon = (p: Platz, anzahl = p.vorgabe.saetze): Satzform =>
     satzformVon({ ...p.vorgabe, saetze: anzahl }, formWahl[p.uebung.id] ?? daten.satzform?.[p.uebung.id], p.uebung.belastung === "gewicht" && !reha && (p.rolle === "haupt" || p.rolle === "neben") && lastGeraet(p.uebung, ort) !== "band", dropGeht(p))
-  const start = (p: Platz) => startSaetze(p, daten, formVon(p), lastenAn(p.uebung, ort))
+  const start = (p: Platz) => {
+    const i = einheit.plaetze.indexOf(p)
+    // In der Reha gibt es kein „Im Tank“ (Schmerz statt Reserve): dort nichts offen lassen
+    return startSaetze(p, daten, formVon(p), lastenAn(p.uebung, ort), !reha && p.rolle !== "mobil" && p.rolle !== "ausdauer" && i >= 0 && backoffZeile(einheit.plaetze, i) >= 0)
+  }
   const gespeichert = useMemo(() => {
     let e = ladeEntwurf(schluessel)
     // Plantag ohne begonnenes Training: Weicht der Entwurf vom Plan ab (z. B. weil der Tag auf einem anderen Gerät
@@ -301,10 +320,16 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     const lasten = lastenAn(u, ort)
     const form = formVon(p, saetze[i].length)
     const bisher = verlauf(daten, u.id, einheit.datum)
+    if (!s.fertig && s.rir_offen && !reha) {
+      setToast("Schwerer Satz: Trag erst unter „Im Tank“ ein, wie viele Wiederholungen du noch geschafft hättest. Daraus rechnet TrainMe das Gewicht der nächsten Sätze.")
+      return
+    }
     // Weit über allem Bisherigen: vermutlich vertippt, erst nach Bestätigung zählen und nichts daraus ableiten
     const pruefen = !s.fertig && u.belastung === "gewicht" && unplausibel(s, bisher)
     // Nach dem Haken: Vorschlag für die restlichen Sätze dieser Übung
     let a: Anpassung | null = null
+    // Schwerer Satz als eigene Zeile: Gewicht für die offenen Sätze der folgenden Zeile
+    let folge: { j: number; last: number } | null = null
     if (!s.fertig && !pruefen) {
       if (reha) a = rehaAnpassung(s, v, u.belastung)
       else if (form === "topsatz" && k === 0 && s.last) {
@@ -314,10 +339,30 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
         if (b) a = { richtung: geplant === null || b.last === geplant ? "gleich" : b.last > geplant ? "hoch" : "runter", text: "Topsatz geschafft, Maximum heute etwa " + zahl(Math.round(b.max * 2) / 2) + " kg. Back-off-Sätze: " + zahl(b.last) + " kg, wieder " + mitte(v) + " Wiederholungen.", last: b.last }
       } else {
         a = satzAnpassung(s, v, u.belastung, lasten)
-        // Back-off-Sätze sind absichtlich leichter: nur leichter machen, nie schwerer
-        if (form === "topsatz" && a?.richtung === "hoch" && s.last) a = { richtung: "gleich", text: "Back-off-Sätze bleiben bewusst leichter: " + zahl(s.last) + " kg beibehalten.", last: s.last }
+        // Back-off-Sätze sind absichtlich leichter: nur leichter machen, schwerer nur, wenn der Satz klar zu leicht war
+        // (3 oder mehr Wiederholungen über dem Bereich oder 3 mehr im Tank als geplant)
+        const klarZuLeicht = s.wdh >= v.wdh_bis + 3 || s.rir >= v.rir + 3
+        if (form === "topsatz" && a?.richtung === "hoch" && s.last && !klarZuLeicht) a = { richtung: "gleich", text: "Back-off-Sätze bleiben bewusst leichter: " + zahl(s.last) + " kg beibehalten.", last: s.last }
       }
-      // Mit Band als Unterstützung: zu leicht oder zu schwer? Dann ein anderes Band vorschlagen, zum Antippen.
+      // Schwerer Satz als eigene Zeile im Plan: die folgende Zeile derselben Übung aus dem, was heute ging
+      const j = reha ? -1 : backoffZeile(plaetze, i)
+      if (j >= 0 && s.last) {
+        const vj = plaetze[j].vorgabe
+        const b = backoffNachTopsatz(s, mitte(vj), vj.rir, lasten)
+        const geplant = saetze[j].find((t) => !t.fertig)?.last ?? null
+        if (b && geplant !== null && b.last !== geplant) {
+          folge = { j, last: b.last }
+          a = { richtung: b.last > geplant ? "hoch" : "runter", text: "Schwerer Satz geschafft, Maximum heute etwa " + zahl(Math.round(b.max * 2) / 2) + " kg. Nächste Sätze: " + zahl(b.last) + " kg für " + mitte(vj) + " Wiederholungen.", last: b.last }
+        }
+      }
+      // Klimmzug oder Dips ohne Band unter der Vorgabe (und nicht, weil Reserve übrig war): Die nächsten Sätze bekommen
+      // gleich ein Band, das schwächste, das nach der Schätzformel reicht; ohne Körpergewicht ein mittleres.
+      if (!reha && !s.hilfe_band && bandhilfeMoeglich(u) && s.wdh < v.wdh_von && s.rir <= v.rir && saetze[i].some((t, y) => y > k && !t.fertig)) {
+        const farbe = hilfeBedarf([s], v.wdh_von, v.rir, { uebung: u.id, koerper_kg: profil.koerpergewicht_kg, kg: (f) => hilfeKg(daten, f) })?.farbe ?? "schwarz"
+        const name = (BANDFARBEN.find((x) => x.id === farbe)?.name ?? farbe) + " (" + hilfeText(hilfeKg(daten, farbe)) + ")"
+        a = { richtung: "runter", text: s.wdh + " statt " + v.wdh_von + (v.wdh_bis > v.wdh_von ? " bis " + v.wdh_bis : "") + ": Die nächsten Sätze machst du mit Band " + name + ", schon eingetragen. Ein anderes Band wählst du unten.", band: farbe }
+      }
+      // Mit Band als Unterstützung: zu leicht oder zu schwer? Dann gleich das passende Band für die nächsten Sätze.
       // Der Vorschlag ersetzt den Rat zu den Wiederholungen: Die Vorgabe bleibt, das Band ändert sich.
       if (s.hilfe_band) {
         const h = hilfeVorschlag(s.hilfe_band, s, v.wdh_von, v.wdh_bis, v.rir, { uebung: u.id, koerper_kg: profil.koerpergewicht_kg, kg: (f) => hilfeKg(daten, f) })
@@ -326,7 +371,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
           const ziel = v.wdh_von + (v.wdh_bis > v.wdh_von ? " bis " + v.wdh_bis : "") + " Wiederholungen"
           a = {
             richtung: h.richtung === "mehr" ? "runter" : "hoch",
-            text: h.richtung === "mehr" ? "Für " + ziel + " reicht die Hilfe noch nicht. Nimm ein stärkeres Band: " + name + "." : "Mit diesem Band zu leicht. Nimm ein schwächeres Band: " + name + ".",
+            text: (h.richtung === "mehr" ? "Für " + ziel + " reicht die Hilfe noch nicht. Nächste Sätze mit stärkerem Band: " : "Mit diesem Band zu leicht. Nächste Sätze mit schwächerem Band: ") + name + ", schon eingetragen.",
             band: h.farbe,
           }
         }
@@ -346,15 +391,19 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     setSaetze(
       saetze.map((ss, x) =>
         x !== i
-          ? ss
+          ? folge && x === folge.j
+            ? ss.map((t) => (t.fertig ? t : { ...t, last: folge!.last }))
+            : ss
           : ss.map((t, y) => {
               if (y === k) return { ...t, fertig: !t.fertig, unplausibel: pruefen || undefined, um: !t.fertig ? Date.now() : undefined }
-              if (y > k && !t.fertig && a) return { ...t, ...(a.last !== undefined ? { last: a.last } : {}), ...(a.wdh !== undefined ? { wdh: a.wdh } : {}) }
+              if (y > k && !t.fertig && a) return { ...t, ...(a.last !== undefined ? { last: a.last } : {}), ...(a.wdh !== undefined ? { wdh: a.wdh } : {}), ...(a.band ? { hilfe_band: a.band, hilfe_kg: hilfeKg(daten, a.band) } : {}) }
               return t
             }),
       ),
     )
     setAnpassungen({ ...anpassungen, [i]: a ? { ...a, satz: k + 1 } : undefined })
+    // Band gleich merken: Beim nächsten Mal startet die Übung damit
+    if (a?.band && !s.fertig) props.bandhilfe?.(u.id, a.band)
     const pz = pauseNachSatz(v, s, u.belastung)
     if (!s.fertig && plaetze[i].vorgabe.pause_s > 0) {
       const g = plaetze[i].gruppe
@@ -405,8 +454,8 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     }
     const neu = saetze[i].map((s0, k): Eingabe => {
       const s = s0.fertig ? s0 : { ...s0, drops: undefined }
-      if (f === "gleich") return { ...s, art: undefined, last: s.fertig || k === 0 ? s.last : (p.vorgabe.last ?? topLast ?? s.last) }
-      if (k === 0) return { ...s, art: "top" }
+      if (f === "gleich") return { ...s, art: undefined, rir_offen: undefined, last: s.fertig || k === 0 ? s.last : (p.vorgabe.last ?? topLast ?? s.last) }
+      if (k === 0) return { ...s, art: "top", ...(s.fertig || p.uebung.belastung !== "gewicht" ? {} : { rir_offen: true }) }
       return { ...s, art: "backoff", last: s.fertig ? s.last : (backoff ?? s.last) }
     })
     setSaetze(saetze.map((ss, x) => (x === i ? neu : ss)))
@@ -939,9 +988,11 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
   const vorgabeText = (p: Platz) => {
     const u = p.uebung
     const v = p.vorgabe
+    const seite = u.einseitig ? (p.gleichzeitig ? " (beide Seiten gleichzeitig)" : " je Seite") : ""
+    // Haltezeit nach dem letzten Mal: heute zählt die angepasste Zeit, nicht der Wortlaut des Plans
+    if (u.belastung === "zeit" && v.unter_plan && v.last) return v.saetze + " × " + v.last + " s" + seite
     if (p.plantext) return p.plantext
     if (p.rolle === "ausdauer") return v.saetze > 1 ? v.saetze + " Runden" : Math.round((v.last || 0) / 60) + " Minuten"
-    const seite = u.einseitig ? (p.gleichzeitig ? " (beide Seiten gleichzeitig)" : " je Seite") : ""
     if (u.belastung === "zeit") return v.saetze + " × " + v.last + " s" + seite
     if (u.belastung === "distanz") return v.saetze + " × " + v.last + " m"
     return v.saetze + " × " + (v.wdh_von === v.wdh_bis ? v.wdh_von : v.wdh_von + " bis " + v.wdh_bis) + seite
@@ -1506,7 +1557,8 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
                   ) : null}
                   {zeigeRir ? (
                     <label className="mini">
-                      <select aria-label="Wiederholungen im Tank" value={s.rir} onChange={(e) => setSatz(i, k, { rir: Number(e.target.value) })}>
+                      <select aria-label="Wiederholungen im Tank" className={s.rir_offen ? "offen" : undefined} value={s.rir_offen ? "" : s.rir} onChange={(e) => setSatz(i, k, { rir: Number(e.target.value), rir_offen: undefined })}>
+                        {s.rir_offen ? <option value="">?</option> : null}
                         {[0, 1, 2, 3, 4, 5].map((r) => (
                           <option key={r} value={r}>
                             {r === 5 ? "5+" : r}

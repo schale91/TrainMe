@@ -98,6 +98,8 @@ export const GERAETE_IDS = [
   "band",
   "mini_band",
   "schlingentrainer",
+  // Ringe oder Schlingentrainer fest an Decke oder Balken (trägt freies Hängen, Muscle-up)
+  "ringe_decke",
   "gymnastikball",
   "box",
   "matte",
@@ -425,6 +427,8 @@ export interface EigenerPlan {
   fassung?: number
   /** Ganzjahresplan: Deckenhöhe, für die die offenen Tage erzeugt wurden */
   decke_cm?: number
+  /** Ganzjahresplan: false, wenn die offenen Tage ohne Ringe an Decke oder Balken erzeugt wurden */
+  ringe?: boolean
 }
 
 export type RehaBild = "huefte_arthrose" | "huefte_tep" | "huefte_seitlich" | "huefte_leiste" | "knie_arthrose" | "knie_tep" | "ruecken"
@@ -450,6 +454,8 @@ export type Rolle = "haupt" | "neben" | "isolation" | "praevention" | "schnellkr
 
 export interface Vorgabe {
   saetze: number
+  /** Haltezeit wegen des letzten Mals unter der Planzeit (siehe planVorgabe) */
+  unter_plan?: boolean
   wdh_von: number
   wdh_bis: number
   /** Ziel-Wiederholungen im Tank */

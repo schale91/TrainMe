@@ -1,8 +1,8 @@
 // Ganzjahresplan: 52 Wochen als eigener Plan, Klimmzüge als Schwerpunkt, Maximum berechnet und nur einmal im Quartal neu
 import { describe, expect, it } from "vitest"
 import { uebung } from "../src/daten/uebungen/index"
-import { einheitAusPlan, naechsterPlanTag, planAbschnitte, planVorgabe } from "../src/logik/eigenerPlan"
-import { JAHRESPLAN, berechnetesMaximum, jahresplanAnpassen, jahresplanOffen, jahresplanStarten, jahresplanTage, jahresplanVeraltet, planDecke, klimmzugTest, laufA, laufB, quartalsMaximum, wocheVon } from "../src/logik/ganzjahresplan"
+import { einheitAusPlan, naechsterPlanTag, planAbschnitte, planVorgabe, letzteHaltezeit } from "../src/logik/eigenerPlan"
+import { JAHRESPLAN, berechnetesMaximum, jahresplanAnpassen, jahresplanOffen, jahresplanStarten, jahresplanTage, jahresplanVeraltet, planDecke, planRinge, klimmzugTest, laufA, laufB, quartalsMaximum, wocheVon } from "../src/logik/ganzjahresplan"
 import { leer, neuesProfil } from "../src/logik/speicher"
 import type { Daten, PlanTag, Uebung } from "../src/logik/typen"
 
@@ -264,7 +264,7 @@ describe("Ganzjahresplan und Deckenhöhe", () => {
     expect(d.eigenerPlan.tage.map((t) => t.nr)).toEqual(Array.from({ length: 263 }, (_, i) => i + 1))
     // der erledigte Montag bleibt, wie er war; ab Dienstag gilt die flache Fassung
     expect(JSON.stringify(d.eigenerPlan.tage[3])).toBe(erster)
-    expect(JSON.stringify(d.eigenerPlan.tage.slice(4))).toBe(JSON.stringify(jahresplanTage(3, 240).slice(1)))
+    expect(JSON.stringify(d.eigenerPlan.tage.slice(4))).toBe(JSON.stringify(jahresplanTage(3, 240, planRinge(d)).slice(1)))
     expect(d.eigenerPlan.decke_cm).toBe(240)
     expect(jahresplanVeraltet(d)).toBe(false)
     expect(jahresplanAnpassen(d)).toBe(0)
@@ -334,5 +334,62 @@ describe("freie Halteübungen", () => {
     expect(p.vorgabe.last).toBe(20)
     const b = einheitAusPlan(d.profil!, d, tage[1], "2027-01-05", 0, () => []).plaetze.find((x) => x.uebung.name === "Tuck Front Lever")!
     expect(b.uebung.belastung).toBe("zeit")
+  })
+
+  it("Übungen einer Gruppe haben gleich viele Sätze (die Runde läuft so, wie der Plan sie zeigt)", () => {
+    for (const plan of [jahresplanTage(), jahresplanTage(0, 220, false)])
+      for (const t of plan) {
+        const je = new Map<string, Set<number>>()
+        for (const u of t.uebungen) if (u.gruppe) je.set(u.gruppe, (je.get(u.gruppe) ?? new Set()).add(u.saetze))
+        for (const [g, s] of je) expect(s.size, t.titel + " Woche " + t.woche + " Gruppe " + g).toBe(1)
+      }
+  })
+
+  it("ohne Ringe an Decke oder Balken: keine Ring- und Muscle-up-Übungen, dafür Stange", () => {
+    const ohne = jahresplanTage(0, 240, false)
+    const ids = new Set(ohne.flatMap((t) => t.uebungen.map((u) => u.id || "")))
+    for (const id of ["muscle_up_uebergang_tief", "muscle_up_negativ", "muscle_up_tief", "muscle_up_tief_fusshilfe", "muscle_up_ringe", "muscle_up_ringe_hilfe", "klimmzug_explosiv_ringe"]) expect(ids.has(id), id).toBe(false)
+    expect(ids.has("klimmzug_exzentrisch_betont")).toBe(true)
+    const d1 = ohne.find((t) => t.titel.startsWith("D"))!
+    expect(d1.uebungen.find((u) => u.id === "false_grip_hang")!.name).toBe("False-Grip-Hang an der Stange")
+    // mit Ringen bleibt alles wie bisher
+    expect(JSON.stringify(jahresplanTage(0, 240, undefined))).toBe(JSON.stringify(jahresplanTage(0, 240)))
+    expect(jahresplanTage(0, 240).some((t) => t.uebungen.some((u) => u.id === "muscle_up_uebergang_tief"))).toBe(true)
+  })
+
+  it("Ringe aus dem Profil: nur wenn ein Trainingsort sie hat", () => {
+    const d = daten()
+    expect(planRinge(d)).toBe(false)
+    d.profil!.orte = [{ ...d.profil!.orte[0], geraete: [...d.profil!.orte[0].geraete, "ringe_decke"] }]
+    expect(planRinge(d)).toBe(undefined)
+    expect(planRinge({ profil: null } as unknown as Daten)).toBe(undefined)
+    // gespeicherter Plan ohne Ringe wird veraltet, sobald sie hängen
+    d.profil!.orte = [{ ...d.profil!.orte[0], geraete: d.profil!.orte[0].geraete.filter((g) => g !== "ringe_decke") }]
+    jahresplanStarten(d, "2026-12-14")
+    expect(d.eigenerPlan!.ringe).toBe(false)
+    expect(jahresplanVeraltet(d)).toBe(false)
+    d.profil!.orte = [{ ...d.profil!.orte[0], geraete: [...d.profil!.orte[0].geraete, "ringe_decke"] }]
+    expect(jahresplanVeraltet(d)).toBe(true)
+    jahresplanAnpassen(d)
+    expect(d.eigenerPlan!.ringe).toBe(undefined)
+  })
+
+  it("Haltezeit: blieb das letzte Mal weit unter dem Plan, zählt das Geschaffte", () => {
+    const d = daten()
+    const pu = tage.find((t) => t.titel.startsWith("D"))!.uebungen.find((u) => u.id === "front_lever_tuck")!
+    const u = uebung("front_lever_tuck")!
+    const ohne = planVorgabe(d, pu, u, [], "2026-12-18", "neben")
+    expect(ohne.last).toBe(Math.round((pu.wdh_von + pu.wdh_bis) / 2))
+    d.protokoll.push({ datum: "2026-12-15", uebung: "front_lever_tuck", saetze: [0, 1, 1, 0, 1].map((x) => ({ last: null, wdh: 1, rir: 2, sekunden: x })) })
+    expect(letzteHaltezeit(d, "front_lever_tuck", "2026-12-18")).toEqual({ sekunden: 1, datum: "2026-12-15" })
+    const v = planVorgabe(d, pu, u, [], "2026-12-18", "neben")
+    expect(v.last).toBe(3)
+    expect(v.begruendung).toContain("Band um die Stange")
+    // knapp darunter: zwei Sekunden mehr als geschafft
+    d.protokoll.push({ datum: "2026-12-16", uebung: "front_lever_tuck", saetze: [{ last: null, wdh: 1, rir: 2, sekunden: 5 }] })
+    expect(planVorgabe(d, pu, u, [], "2026-12-18", "neben").last).toBe(Math.min(Math.round((pu.wdh_von + pu.wdh_bis) / 2), 7))
+    // geschafft: Planzeit
+    d.protokoll.push({ datum: "2026-12-17", uebung: "front_lever_tuck", saetze: [{ last: null, wdh: 1, rir: 2, sekunden: 12 }] })
+    expect(planVorgabe(d, pu, u, [], "2026-12-18", "neben").last).toBe(Math.round((pu.wdh_von + pu.wdh_bis) / 2))
   })
 })

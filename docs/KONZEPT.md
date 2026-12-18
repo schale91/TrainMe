@@ -192,6 +192,31 @@ insgesamt 1 bis 5 Minuten. Der Grund steht auf der Karte der nächsten Übung.
 - **Eingabe und Bildschirm:** Zahlenfeld mit Plus und Minus in der Stufe des Geräts, Wechsel zwischen Gewicht und
   Wiederholungen und Abhaken direkt aus dem Feld. Der Bildschirm bleibt während der Einheit an (nativ über das
   Fensterflag, sonst Wake Lock).
+- **Nach Training D (ab 0.59):**
+  - *Turnblock und Supersätze mit gleich vielen Sätzen:* Eine Gruppe läuft als Runde, deshalb bekommen alle Übungen
+    einer Gruppe die größte Satzzahl der Gruppe. Reine Darstellungsfrage, kein Trainingsinhalt.
+  - *Haltezeit nach dem Geschafften:* Blieb die beste Haltezeit beim letzten Mal (bis vier Wochen zurück) unter der
+    Planzeit, gilt heute das Geschaffte plus 2 Sekunden, mindestens 3, höchstens die Planzeit. Hält eine Stufe gar
+    nicht (höchstens 2 Sekunden), rät TrainMe zur leichteren Stufe. Beleg: Isometrisches Training wirkt bei hoher
+    Anstrengung über viele Haltezeiten hinweg (Oranchuk et al. 2019, Review, mäßige Evidenz); die Steigerung knapp
+    über dem Geschafften folgt dem Prinzip der progressiven Belastung (ACSM 2009). Die 2 Sekunden sind eigene
+    Festlegung.
+  - *Muscle-up nur mit Ringen an Decke oder Balken:* Neues Gerät „Ringe an Decke oder Balken“. Fehlt es an allen
+    Trainingsorten, ersetzt der Plan Muscle-up-Übergang, Negativ-Muscle-up und Ring-Muscle-ups durch Klimmzüge mit
+    langsamem Ablassen (4 bis 5 Sekunden), explosive Klimmzüge oder Brust-zur-Stange und den False-Grip-Hang an der
+    Stange. Ein Schlingentrainer an der Tür trägt kein freies Hängen. Die Auswahl der Ersatzübungen ist Trainerwissen
+    und eigene Ableitung (gleiche Zug- und Stützmuster), nicht einzeln belegt.
+  - *Schwerer Satz ohne vorbelegte Reserve:* Beim schweren Satz (eigene Planzeile oder Satzform Topsatz) ist „Im
+    Tank“ nicht vorbelegt und muss gewählt werden, weil daraus das Gewicht der nächsten Sätze folgt (RIR-gesteuerte
+    Lastwahl nach Helms et al. 2016 und Zourdos et al. 2016, mäßige Evidenz). Die Back-off-Zeile danach rechnet
+    sofort aus dem schweren Satz. War er zu leicht, dürfen die nächsten Sätze schwerer werden, höchstens 15 % über
+    dem schweren Satz (eigene Festlegung, weil die Schätzung aus einem leichten Satz mit viel Reserve ungenau ist).
+    Back-off-Sätze werden nur dann schwerer, wenn ein Satz klar zu leicht war (3 Wiederholungen über dem Bereich oder
+    3 mehr im Tank als geplant); die Schwelle ist eigene Festlegung.
+  - *Band automatisch:* Schafft ein Klimmzug- oder Dip-Satz ohne Band die Vorgabe nicht, obwohl die Reserve
+    aufgebraucht war, bekommen die nächsten Sätze gleich das schwächste Band, das nach der Schätzformel reicht (ohne
+    Körpergewicht: Schwarz), und TrainMe merkt es sich. Ein Band als Hilfe hält den Umfang im Zielbereich; welche
+    Methode die Klimmzugzahl am schnellsten steigert, ist offen (siehe Klimmzug-Abschnitt).
 - **Körpergewicht:** 7-Tage-Schnitt und Trend in kg pro Woche (lineare Regression über 28 Tage, ab 3 Werten über
   mindestens 7 Tage). Einordnung je Ziel: Abnehmen 0,5 bis 1 % pro Woche (Helms et al. 2014), Muskelaufbau 0,25 bis
   0,5 % (Iraki et al. 2019). Werte aus der Lebenswelt werden nur übernommen, wenn sie neu sind.
@@ -316,6 +341,7 @@ Den Claude-Schlüssel trägt man unter Profil, Gruppe App, „Chat mit Claude“
 - Simão R et al. (2012): Exercise Order in Resistance Training. *Sports Medicine* 42(3), 251–265.
 - Zourdos MC et al. (2016): Novel Resistance Training–Specific Rating of Perceived Exertion Scale Measuring Repetitions in Reserve. *Journal of Strength and Conditioning Research* 30(1), 267–275.
 - Helms ER et al. (2016): Application of the Repetitions in Reserve-Based Rating of Perceived Exertion Scale for Resistance Training. *Strength and Conditioning Journal* 38(4), 42–49.
+- Oranchuk DJ et al. (2019): Isometric training and long-term adaptations: Effects of muscle length, intensity, and intent: A systematic review. *Scandinavian Journal of Medicine & Science in Sports* 29(4), 484–503.
 - Robinson ZP et al. (2024): Exploring the Dose–Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions. *Sports Medicine* 54, 2209–2231. Kernaussage: Muskelaufbau profitiert von Sätzen nah am Versagen, Kraft eher von der Last.
 - Schoenfeld BJ, Ogborn D, Krieger JW (2017): Dose-response relationship between weekly resistance training volume and increases in muscle mass. *Journal of Sports Sciences* 35(11), 1073–1082.
 - Bell L et al. (2023): Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach. *Sports Medicine – Open* 9, 87.
