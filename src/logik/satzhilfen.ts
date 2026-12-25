@@ -44,6 +44,9 @@ export function backoffLast(top: number, lasten: number[]): number {
  * Nach dem Topsatz: Gewicht der Back-off-Sätze aus dem, was im Topsatz wirklich ging. Aus Gewicht, Wiederholungen
  * und Reserve das Maximum schätzen, daraus das Gewicht für die Zielwiederholungen und -reserve, davon 90 %.
  */
+/** „5+ im Tank“: Die Eingabe endet bei 5, gemeint ist 5 oder mehr */
+export const reserveOffen = (s: Pick<Satz, "rir">) => s.rir >= 5
+
 export function backoffNachTopsatz(top: Satz, zielWdh: number, zielRir: number, lasten: number[]): { last: number; max: number } | null {
   const max = e1rm(top)
   if (!max || !top.last) return null

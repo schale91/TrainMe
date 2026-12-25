@@ -332,7 +332,8 @@ export interface Anpassung {
 export function satzAnpassung(satz: Satz, v: Vorgabe, belastung: Uebung["belastung"], lasten: number[]): Anpassung | null {
   const lo = v.wdh_von
   const hi = v.wdh_bis
-  const zuLeicht = satz.rir >= v.rir + 2 || satz.wdh > hi + 1
+  // „5+ im Tank“ bei geplant höchstens 4: mindestens eine mehr als geplant, die Eingabe geht nicht höher (Wunsch vom 25.12.2026)
+  const zuLeicht = satz.rir >= v.rir + 2 || satz.wdh > hi + 1 || (satz.rir >= 5 && v.rir <= 4)
   // Schon eine Wiederholung weniger im Tank als geplant: bei kurzer Pause fallen die nächsten Sätze sonst stark ab
   const zuSchwer = satz.rir < v.rir || satz.wdh < lo
   if (belastung === "gewicht" && satz.last && lasten.length) {

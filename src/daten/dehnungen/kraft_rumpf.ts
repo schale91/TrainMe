@@ -457,6 +457,7 @@ export const KRAFT_RUMPF: Record<string, Dehnung> = {
   }),
   // Tuck Front Lever: aus dem gehockten Hang mit gestreckten Armen nach hinten kippen, bis der Rücken waagerecht liegt
   front_lever_tuck: halte("seite", hang(TUCK), hang(TUCK, -86), { ein: 2, aus: 2, hinweis: "Arme gestreckt zur Hüfte drücken, Knie an der Brust, Rücken waagerecht unter der Stange.", hilfsmittel: [STANGE] }),
+  front_lever_tuck_band: halte("seite", hang(TUCK), hang(TUCK, -86), { ein: 2, aus: 2, hinweis: "Band unter dem Becken trägt einen Teil, Arme gestreckt, Knie an der Brust, Rücken waagerecht.", hilfsmittel: [STANGE, { art: "bandanker", von: "becken", anker: [0.06, HAND_STANGE_Y + 0.03, 0] }, { art: "bandanker", von: "becken", anker: [-0.06, HAND_STANGE_Y + 0.03, 0] }] }),
   l_sitz_haengend: halte("schraeg", HANG, hang({ ...B("huefte", [90, 4, 0]), ...B("knie", [2]) }, -6), { ein: 1.5, aus: 1.5, hinweis: "Im Hang die gestreckten Beine waagerecht halten.", hilfsmittel: [STANGE] }),
   knieheben_haengend: wdh("schraeg", HANG, hang({ ...B("huefte", [110, 4, 0]), ...B("knie", [110]) }, -8), 1.0, { aus: 1.6, texte: ["Knie zur Brust ziehen, nicht schwingen", "Langsam senken"], hilfsmittel: [STANGE] }),
   beinheben_haengend: wdh("schraeg", HANG, hang({ ...B("huefte", [110, 4, 0]), ...B("knie", [4]) }, -14), 1.4, { aus: 1.8, texte: ["Gestreckte Beine nach vorn oben heben", "Langsam senken"], hilfsmittel: [STANGE] }),

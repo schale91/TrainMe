@@ -217,6 +217,39 @@ insgesamt 1 bis 5 Minuten. Der Grund steht auf der Karte der nächsten Übung.
     aufgebraucht war, bekommen die nächsten Sätze gleich das schwächste Band, das nach der Schätzformel reicht (ohne
     Körpergewicht: Schwarz), und TrainMe merkt es sich. Ein Band als Hilfe hält den Umfang im Zielbereich; welche
     Methode die Klimmzugzahl am schnellsten steigert, ist offen (siehe Klimmzug-Abschnitt).
+- **Nach Rückkehr 1 · E (ab 0.60):**
+  - *Prozent und Reserve passen zusammen, höchstens 4 im Tank:* Die Prozente im Ganzjahresplan sind mindestens so hoch,
+    wie es nach der Schätzformel (Epley mit Reserve, wie beim Maximum) zu Wiederholungen und Reserve gehört; die
+    Tabellenwerte decken sich damit grob (Reynolds et al. 2006, mäßige Evidenz, im Einzelfall schwankend). Vorher stand
+    z. B. Bankdrücken mit Pause 7 Wiederholungen bei 65 % mit 3 im Tank da, nach der Formel eher 9 im Tank. Bankdrücken
+    mit Pause wird mit 97 % des normalen Maximums gerechnet (eigene Ableitung, kaum gemessen). Mehr als 4 im Tank sieht
+    der Plan nicht mehr vor: Mehr lässt sich nicht eintragen („5+“), und Sätze weit weg vom Limit bringen für den
+    Muskelaufbau wenig (Robinson et al. 2024, Meta-Regression, mäßige Evidenz). Die Grenze 4 ist eigene Festlegung in
+    Anlehnung an Helms et al. 2016. Von Woche zu Woche wird ein schwerer Satz dadurch nie leichter.
+  - *„5+ im Tank“ heißt mindestens 5:* Bei geplant höchstens 4 gilt ein Satz mit 5+ als zu leicht, die nächsten Sätze
+    werden schwerer. Nach einem schweren Satz mit 5+ werden die folgenden Sätze nie leichter als geplant, weil das
+    geschätzte Maximum dann nur eine Untergrenze ist (vorher fiel das Kreuzheben so von 107 auf 102 kg).
+  - *Rückkehr nach Krankheit:* Die Rückkehr-Stufen legen nur so viel Reserve drauf, dass höchstens 4 im Tank stehen
+    (außer der Plan sieht schon mehr vor); die Schonung kommt aus weniger Sätzen und weniger Gewicht. Mit „Ich bin
+    wieder voll fit“ entfallen die übrigen Stufen, Testtage bleiben eine Woche gesperrt. Pausen bis etwa drei Wochen
+    kosten kaum messbare Kraft (McMaster et al. 2013, systematische Übersicht, mäßige Evidenz); die Stufen selbst sind
+    Erfahrungswissen der Sportmedizin.
+  - *Tuck Front Lever mit Band:* Hält man den Tuck Front Lever höchstens 2 Sekunden, plant TrainMe dieselbe Haltung mit
+    einem Band um die Stange unter dem Becken. Das Band passt sich wie beim Klimmzug an, nur nach Sekunden und Sekunden
+    Reserve (Startband Grün, eigene Festlegung). Ohne Band geht es weiter, sobald alle Sätze mit dem schwächsten Band 8
+    Sekunden halten (eigene Festlegung). Dieselbe Haltung mit Hilfe statt einer anderen Übung folgt dem Prinzip der
+    Spezifität (ACSM 2009); Studien zu Front-Lever-Stufen gibt es nicht, das Vorgehen ist Trainerpraxis.
+  - *Handstand an der Wand unter 2,40 m:* Die nötige Raumhöhe sinkt von 2,50 auf 2,30 m, weil er mit der Brust zur Wand
+    unter 2,40 m gehalten wurde (eigene Schätzung). Freie Kick-ups brauchen weiter 2,50 m; darunter bleibt es das ganze
+    Jahr beim Handstand an der Wand, später länger und mit Schultertippen (eigene Ableitung).
+  - *Kabelzug mit Rolle nur oben und unten:* Neues Gerät. Jede Kabelübung, die an der oberen oder unteren Rolle geht,
+    ist entsprechend markiert; Übungen auf Brusthöhe und mit zwei Kabeln gehen damit nicht. Eine Kabelübung im Plan,
+    die am Ort nicht geht, ersetzt TrainMe durch eine Übung mit demselben Bewegungsmuster und möglichst denselben
+    Muskeln, bekannte Übungen zuerst. Reine Gerätefrage, kein Trainingsinhalt.
+  - *Lauf oder Wettkampf:* Unter Profil, Dein Plan lassen sich einzelne Termine eintragen. Am Tag selbst und am Tag
+    davor entfallen Beinübungen und Sprünge. Krafttraining der Beine verschlechtert die Laufleistung für etwa 24 bis 48
+    Stunden (Doma et al. 2017, Übersichtsarbeit, mäßige Evidenz). Dass Oberkörper und Rumpf bleiben dürfen, ist eigene
+    Ableitung.
 - **Körpergewicht:** 7-Tage-Schnitt und Trend in kg pro Woche (lineare Regression über 28 Tage, ab 3 Werten über
   mindestens 7 Tage). Einordnung je Ziel: Abnehmen 0,5 bis 1 % pro Woche (Helms et al. 2014), Muskelaufbau 0,25 bis
   0,5 % (Iraki et al. 2019). Werte aus der Lebenswelt werden nur übernommen, wenn sie neu sind.

@@ -86,6 +86,20 @@ export function wiederFit(d: Daten, datum: string): void {
   d.krankheiten = liste
 }
 
+/**
+ * „Ich bin wieder voll fit“ (Wunsch vom 25.12.2026): Die übrigen Rückkehr-Stufen entfallen ab heute. Nach kurzen Pausen
+ * geht kaum Kraft verloren (McMaster 2013); die Stufen selbst sind Erfahrungswissen. Wer kein Fieber hat und sich gut
+ * fühlt, darf deshalb selbst entscheiden. Testtage bleiben eine Woche gesperrt, weil ein Maximum kurz nach der
+ * Krankheit zu niedrig gemessen würde.
+ */
+export function rueckkehrBeenden(d: Daten, datum: string): void {
+  const liste = [...(d.krankheiten || [])]
+  const k = liste[liste.length - 1]
+  if (!k || !k.fit_ab) return
+  liste[liste.length - 1] = { ...k, rueckkehr_aus: datum }
+  d.krankheiten = liste
+}
+
 /** Versehentlich krank gemeldet: die laufende Meldung entfernen */
 export function krankZuruecknehmen(d: Daten, datum: string): void {
   if (!aktiveKrankheit(d, datum)) return
@@ -129,7 +143,7 @@ export function nachKrankheit(daten: Pick<Daten, "profil" | "krankheiten" | "erl
   if (!k || !k.fit_ab) return null
   // Rückkehr-Einheiten und eine Brücke zählen als Stufe
   const seither = daten.erledigt.filter((e) => (e.schon?.art === "rueckkehr" || e.schon?.art === "bruecke") && e.datum >= k.fit_ab!)
-  const offen = rueckkehrStufen(k, datum).slice(seither.length)
+  const offen = k.rueckkehr_aus && k.rueckkehr_aus <= datum ? [] : rueckkehrStufen(k, datum).slice(seither.length)
   const testAb = plus(k.fit_ab, TESTSPERRE_TAGE)
   const brueckeFrei = !seither.some((e) => e.schon?.art === "bruecke")
   return offen.length || (datum < testAb && brueckeFrei) ? { krankheit: k, offen, testAb, brueckeFrei } : null
@@ -148,11 +162,14 @@ export function schonEinheit(e: Einheit, s: Stufe, lasten: (u: Uebung) => number
       ? "Erkältung: halbe Sätze, leichter, mindestens 3 im Tank. Wird es schlechter, aufhören."
       : s.art === "bruecke"
         ? "Kurz nach der Krankheit kein Maximaltest, sonst wird das Maximum zu niedrig gemessen. Der Testtag kommt danach."
-        : "Rückkehr nach Krankheit, Stufe " + s.stufe + ": " + (s.anteil < 1 ? "weniger Sätze, " : "") + (s.faktor < 1 ? "etwas leichter, " : "") + s.rirPlus + " mehr im Tank."
+        : "Rückkehr nach Krankheit, Stufe " + s.stufe + ": " + (s.anteil < 1 ? "weniger Sätze, " : "") + (s.faktor < 1 ? "etwas leichter, " : "") + "bis zu " + s.rirPlus + " mehr im Tank (höchstens 4)."
   const plaetze: Platz[] = e.plaetze.map((p) => {
     const v = p.vorgabe
     const amrap = AMRAP.test(p.plantext || "")
-    const rir = Math.min(5, Math.max(s.rirMin ?? 0, v.rir + s.rirPlus))
+    // Mehr im Tank, aber nicht über 4 hinaus (oder über die Planreserve, wenn die schon höher ist): Mit 5 und mehr lässt
+    // sich die Vorgabe nicht mehr eintragen, und die Sätze tragen zum Aufbau kaum noch bei (Robinson 2024). Die Schonung
+    // kommt dann aus weniger Sätzen und weniger Gewicht (Wunsch vom 25.12.2026, eigene Festlegung der Grenze).
+    const rir = Math.max(s.rirMin ?? 0, Math.min(v.rir + s.rirPlus, Math.max(v.rir, 4)))
     const last = v.last !== null && p.uebung.belastung === "gewicht" && s.faktor < 1 ? (abrunden(v.last * s.faktor, lasten(p.uebung)) ?? Math.round(v.last * s.faktor * 2) / 2) : v.last
     const wdh = amrap ? { wdh_von: Math.max(1, v.wdh_von - 1), wdh_bis: Math.max(1, v.wdh_von - 1) } : {}
     const saetze = Math.max(1, Math.round(v.saetze * s.anteil))

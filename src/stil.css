@@ -4318,3 +4318,12 @@ h2,
   color: inherit;
   resize: vertical;
 }
+
+/* Lauf oder Wettkampf: neuen Termin eintragen */
+.terminneu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+}
+.terminneu input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--flaeche3); background: var(--flaeche); color: var(--text); font-size: 16px; }

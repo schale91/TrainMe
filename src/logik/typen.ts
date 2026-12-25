@@ -62,6 +62,7 @@ export const GERAETE_IDS = [
   "multipresse",
   // Kabel
   "kabelzug",
+  "kabelzug_oben_unten",
   "kabelturm",
   "latzug",
   "kabelrudern",
@@ -121,7 +122,7 @@ export const GERAETE_IDS = [
 export type Geraet = (typeof GERAETE_IDS)[number]
 
 /** Geräte, deren Gewichtsstufen die Last bestimmen. */
-export const MASCHINEN: readonly Geraet[] = ["kabelzug", "kabelturm", "latzug", "kabelrudern", "beinpresse", "hackenschmidt", "pendelkniebeuge", "beltsquat", "beinstrecker", "beinbeuger_liegend", "beinbeuger_sitzend", "beinbeuger_stehend", "ab_adduktoren", "gesaessmaschine", "wadenmaschine_stehend", "wadenmaschine_sitzend", "brustpresse", "butterfly", "schulterpresse", "seitheben_maschine", "rudermaschine", "t_bar_rudern", "iso_lateral", "ueberzugmaschine", "bizepsmaschine", "trizepsmaschine", "bauchmaschine", "nackenmaschine", "dip_assistent"]
+export const MASCHINEN: readonly Geraet[] = ["kabelzug", "kabelzug_oben_unten", "kabelturm", "latzug", "kabelrudern", "beinpresse", "hackenschmidt", "pendelkniebeuge", "beltsquat", "beinstrecker", "beinbeuger_liegend", "beinbeuger_sitzend", "beinbeuger_stehend", "ab_adduktoren", "gesaessmaschine", "wadenmaschine_stehend", "wadenmaschine_sitzend", "brustpresse", "butterfly", "schulterpresse", "seitheben_maschine", "rudermaschine", "t_bar_rudern", "iso_lateral", "ueberzugmaschine", "bizepsmaschine", "trizepsmaschine", "bauchmaschine", "nackenmaschine", "dip_assistent"]
 export const FREIE_LASTEN: readonly Geraet[] = ["kurzhantel", "langhantel", "sz_stange", "trap_bar", "kettlebell", "hantelscheibe", "multipresse", "medizinball", "band"]
 /** Geräte, deren Gewichtsstufen die Last bestimmen. */
 export const LASTGERAETE: readonly Geraet[] = [...FREIE_LASTEN, ...MASCHINEN]
@@ -195,6 +196,11 @@ export interface Uebung {
   belastung: Belastungsart
   /** Nötige Raumhöhe in cm (Arme über Kopf, Sprünge, Klimmzug) */
   hoehe_cm: number
+  /**
+   * Kabelübung, die auch an einem Kabelzug ohne Höhenverstellung geht: Rolle oben (unter der Decke) oder unten (am
+   * Boden). Fehlt die Angabe, braucht sie die Rolle auf mittlerer Höhe und damit einen verstellbaren Kabelzug.
+   */
+  kabel_rolle?: "oben" | "unten"
   /** Belastung je Gelenk: 1 mäßig, 2 hoch. Fehlt ein Gelenk, ist es kaum belastet. */
   gelenke: Partial<Record<Gelenk, 1 | 2>>
   /** Schwierigkeit 1 (einfach) bis 3 (technisch anspruchsvoll) */
@@ -644,6 +650,8 @@ export interface Daten {
   tagplan?: Record<string, TagAnpassung>
   /** Gemeldete Krankheiten, älteste zuerst; die letzte ohne fit_ab läuft noch (siehe logik/krankheit.ts) */
   krankheiten?: Krankheit[]
+  /** Einzelne Termine wie Laufprüfung oder Wettkampf: an dem Tag und am Tag davor keine Beinübungen (logik/termine.ts) */
+  termine?: EinmalTermin[]
   /** Wochenjournal je Woche (Montag der Woche → Eintrag), siehe logik/wochenjournal.ts */
   wochenjournal?: Record<string, Wochenjournal>
   /** Fitness-Check: Angaben zur Person und selbst gemessene Werte mit Verlauf (siehe logik/fitness.ts) */
@@ -696,6 +704,14 @@ export interface Wochenjournal {
 }
 
 /** Gemeldete Krankheit */
+/** Einzelner Termin, für den die Beine frisch sein sollen */
+export interface EinmalTermin {
+  datum: string
+  art: "lauf" | "wettkampf"
+  /** z. B. „Laufprüfung“ */
+  name?: string
+}
+
 export interface Krankheit {
   /** erster kranker Tag */
   seit: string
@@ -707,6 +723,8 @@ export interface Krankheit {
   fit_ab?: string
   /** Tagesmeldungen */
   verlauf?: Record<string, "schlechter" | "gleich" | "besser">
+  /** „Ich bin wieder voll fit“ an diesem Tag: keine weiteren Rückkehr-Stufen, Testtage bleiben trotzdem eine Woche gesperrt */
+  rueckkehr_aus?: string
 }
 
 /** Art einer Schon-Einheit: leicht trotz Erkältung, Rückkehr nach der Krankheit, Brücke statt Testtag */

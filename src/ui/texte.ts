@@ -71,6 +71,7 @@ export const GERAETE: { id: Geraet; name: string; gruppe: string; text?: string;
   { id: "landmine", name: "Landmine", gruppe: "staender" },
   { id: "multipresse", name: "Multipresse (Smith-Maschine)", gruppe: "staender" },
   { id: "kabelzug", name: "Kabelzug, höhenverstellbar", gruppe: "kabel" },
+  { id: "kabelzug_oben_unten", name: "Kabelzug, Rolle nur oben und unten", gruppe: "kabel" },
   { id: "kabelturm", name: "Kabelturm mit zwei Seiten", gruppe: "kabel" },
   { id: "latzug", name: "Latzugstation", gruppe: "kabel" },
   { id: "kabelrudern", name: "Ruderzug sitzend", gruppe: "kabel" },

@@ -8,7 +8,7 @@ import { alternativen, erlaubt, heute, plusTage, lastGeraet, lastenAn, mitAlltag
 import { abrunden, BANDFARBEN, bandVonStufe, hoeher, lastText, niedriger, stufeVonBand } from "../logik/gewichte"
 import { pauseNachSatz, satzAnpassung, type Anpassung } from "../logik/progression"
 import { alsDropsatz, dropMoeglich, dropVorschlag, khDrop, zweiZuEinem } from "../logik/dropsatz"
-import { aufwaermSaetze, backoffLast, backoffNachTopsatz, neuerBestwert, satzformVon, scheibenProSeite, stangeVon, unplausibel } from "../logik/satzhilfen"
+import { aufwaermSaetze, backoffLast, backoffNachTopsatz, neuerBestwert, reserveOffen, satzformVon, scheibenProSeite, stangeVon, unplausibel } from "../logik/satzhilfen"
 import { rehaAktiv, rehaAnpassung } from "../logik/reha"
 import { rirNeuZielen, rirText, rirZiele } from "../logik/rirverlauf"
 import { prozentVomMaximum } from "../logik/prozentring"
@@ -36,7 +36,7 @@ import Figur from "./Figur"
 import { wechselPause } from "../logik/wechsel"
 import { beidseitigLast, beidseitigVorschlag, freieGruppe, gelerntAus, grosseVier, hauptPausenZuKurz, heuteFaktor, messen, pausenKuerzen, restDauer, satzMinuten, schaetzung, supersatzVorschlag, umbauMin, weglassenVorschlag, zeitBudget } from "../logik/zeitplan"
 import { entwurfLesen, entwurfLoeschen, entwurfSchreiben, hatFortschritt } from "../logik/entwurf"
-import { bandhilfeMoeglich, bandVorschlag, hilfeAusLetztemMal, hilfeBedarf, hilfeKg, hilfeText, hilfeVorschlag } from "../logik/bandhilfe"
+import { bandhilfeMoeglich, bandVorschlag, gewaehltesBand, halteSatz, HALTEN_RESERVE_S, hilfeAusLetztemMal, hilfeBedarf, hilfeKg, hilfeText, hilfeVorschlag } from "../logik/bandhilfe"
 import { Kurve, kurvenPunkte } from "./Fortschritt"
 import { bestwert } from "../logik/spiel"
 import { Scheiben } from "./Scheiben"
@@ -106,7 +106,10 @@ export function startSaetze(p: Platz, daten: Daten, form: Satzform = "gleich", l
   // RIR-Ziel je Satz: bei Isolation und Maschinen der letzte Satz eins näher am Limit (siehe logik/rirverlauf.ts)
   const rirJeSatz = rirZiele(p.uebung, v, v.saetze, !!daten.profil && rehaAktiv(daten.profil))
   const saetze: Eingabe[] = Array.from({ length: v.saetze }, (_, k) => {
-    if (p.uebung.belastung === "zeit") return { last: null, wdh: 1, rir: v.rir, sekunden: v.last || 30, fertig: false }
+    if (p.uebung.belastung === "zeit") {
+      const halteband = gewaehltesBand(daten, p.uebung)
+      return { last: null, wdh: 1, rir: v.rir, sekunden: v.last || 30, fertig: false, ...(halteband ? { hilfe_band: halteband, hilfe_kg: hilfeKg(daten, halteband) } : {}) }
+    }
     if (p.uebung.belastung === "distanz") return { last: null, wdh: 1, rir: 4, fertig: false }
     // Vorbelegt mit der Mitte des Bereichs: Wer nur abhakt, trägt keine zu optimistischen Werte ein
     const band = bandhilfeMoeglich(p.uebung) ? daten.bandhilfe?.[p.uebung.id] : undefined
@@ -305,7 +308,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
   }
   /** kg des gewählten Bandes um 1 ändern (eigener Wert je Farbe) */
   const hilfeKgAendern = (i: number, d: number) => {
-    const farbe = daten.bandhilfe?.[plaetze[i].uebung.id]
+    const farbe = gewaehltesBand(daten, plaetze[i].uebung)
     if (!farbe) return
     const kg = Math.max(1, hilfeKg(daten, farbe) + d)
     props.bandhilfeKg?.(farbe, kg)
@@ -334,14 +337,16 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
       if (reha) a = rehaAnpassung(s, v, u.belastung)
       else if (form === "topsatz" && k === 0 && s.last) {
         // Topsatz: Back-off-Sätze aus dem, was heute wirklich ging
-        const b = backoffNachTopsatz(s, mitte(v), v.rir, lasten)
+        const b0 = backoffNachTopsatz(s, mitte(v), v.rir, lasten)
         const geplant = saetze[i].find((t, y) => y > k && !t.fertig)?.last ?? null
+        // „5+ im Tank“ heißt mindestens 5: Das geschätzte Maximum ist dann eine Untergrenze, leichter wird nichts
+        const b = b0 && reserveOffen(s) && geplant !== null && b0.last < geplant ? { ...b0, last: geplant } : b0
         if (b) a = { richtung: geplant === null || b.last === geplant ? "gleich" : b.last > geplant ? "hoch" : "runter", text: "Topsatz geschafft, Maximum heute etwa " + zahl(Math.round(b.max * 2) / 2) + " kg. Back-off-Sätze: " + zahl(b.last) + " kg, wieder " + mitte(v) + " Wiederholungen.", last: b.last }
       } else {
         a = satzAnpassung(s, v, u.belastung, lasten)
         // Back-off-Sätze sind absichtlich leichter: nur leichter machen, schwerer nur, wenn der Satz klar zu leicht war
         // (3 oder mehr Wiederholungen über dem Bereich oder 3 mehr im Tank als geplant)
-        const klarZuLeicht = s.wdh >= v.wdh_bis + 3 || s.rir >= v.rir + 3
+        const klarZuLeicht = s.wdh >= v.wdh_bis + 3 || s.rir >= v.rir + 3 || (reserveOffen(s) && v.rir <= 4)
         if (form === "topsatz" && a?.richtung === "hoch" && s.last && !klarZuLeicht) a = { richtung: "gleich", text: "Back-off-Sätze bleiben bewusst leichter: " + zahl(s.last) + " kg beibehalten.", last: s.last }
       }
       // Schwerer Satz als eigene Zeile im Plan: die folgende Zeile derselben Übung aus dem, was heute ging
@@ -350,7 +355,8 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
         const vj = plaetze[j].vorgabe
         const b = backoffNachTopsatz(s, mitte(vj), vj.rir, lasten)
         const geplant = saetze[j].find((t) => !t.fertig)?.last ?? null
-        if (b && geplant !== null && b.last !== geplant) {
+        // „5+ im Tank“: Maximum mindestens so hoch wie geschätzt, die nächsten Sätze werden deshalb nicht leichter
+        if (b && geplant !== null && b.last !== geplant && !(reserveOffen(s) && b.last < geplant)) {
           folge = { j, last: b.last }
           a = { richtung: b.last > geplant ? "hoch" : "runter", text: "Schwerer Satz geschafft, Maximum heute etwa " + zahl(Math.round(b.max * 2) / 2) + " kg. Nächste Sätze: " + zahl(b.last) + " kg für " + mitte(vj) + " Wiederholungen.", last: b.last }
         }
@@ -364,7 +370,19 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
       }
       // Mit Band als Unterstützung: zu leicht oder zu schwer? Dann gleich das passende Band für die nächsten Sätze.
       // Der Vorschlag ersetzt den Rat zu den Wiederholungen: Die Vorgabe bleibt, das Band ändert sich.
-      if (s.hilfe_band) {
+      if (s.hilfe_band && u.belastung === "zeit") {
+        // Halten mit Band: Sekunden statt Wiederholungen, Sekunden Reserve statt „im Tank“
+        const ziel = v.last ?? s.sekunden ?? 0
+        const h = hilfeVorschlag(s.hilfe_band, halteSatz(s), ziel, ziel, HALTEN_RESERVE_S)
+        if (h) {
+          const name = (BANDFARBEN.find((x) => x.id === h.farbe)?.name ?? h.farbe) + " (" + hilfeText(hilfeKg(daten, h.farbe)) + ")"
+          a = {
+            richtung: h.richtung === "mehr" ? "runter" : "hoch",
+            text: (h.richtung === "mehr" ? "Für " + ziel + " Sekunden reicht die Hilfe noch nicht. Nächste Sätze mit stärkerem Band: " : "Mit diesem Band zu leicht. Nächste Sätze mit schwächerem Band: ") + name + ", schon eingetragen.",
+            band: h.farbe,
+          }
+        }
+      } else if (s.hilfe_band) {
         const h = hilfeVorschlag(s.hilfe_band, s, v.wdh_von, v.wdh_bis, v.rir, { uebung: u.id, koerper_kg: profil.koerpergewicht_kg, kg: (f) => hilfeKg(daten, f) })
         if (h) {
           const name = (BANDFARBEN.find((x) => x.id === h.farbe)?.name ?? h.farbe) + " (" + hilfeText(hilfeKg(daten, h.farbe)) + ")"
@@ -1161,7 +1179,8 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
         // Bei Schnellkraft (Würfe, Sprünge) sagt ein geschätztes Maximum nichts aus
         const kurve = i === aktiveUebung && p.rolle !== "mobil" && p.rolle !== "ausdauer" && p.rolle !== "schnellkraft" && u.muster.indexOf("schnellkraft") < 0 ? kurveMitHeute(i) : null
         const v = p.vorgabe
-        const geraet = lastGeraet(u, ort)
+        // Halten mit Band: Das Band hilft, es ist keine Last (eigene Bandwahl „Unterstützung mit Band“ weiter unten)
+        const geraet = bandhilfeMoeglich(u) && u.belastung === "zeit" ? null : lastGeraet(u, ort)
         const lasten = lastenAn(u, ort)
         const alle = saetze[i].every((s) => s.fertig)
         const zeigeRir = !reha && p.rolle !== "mobil" && p.rolle !== "ausdauer" && u.belastung !== "zeit" && u.belastung !== "distanz"
@@ -1428,34 +1447,36 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
               <div className="bandwahl" role="group" aria-label="Unterstützung mit Band">
                 <small>Unterstützung mit Band</small>
                 {BANDFARBEN.map((f) => {
-                  const an = daten.bandhilfe?.[u.id] === f.id
+                  const an = gewaehltesBand(daten, u) === f.id
                   return <button key={f.id} type="button" className={"bandfarbe" + (an ? " an" : "")} style={{ background: f.farbe }} aria-label={f.name + ", " + hilfeText(hilfeKg(daten, f.id))} aria-pressed={an} onClick={() => hilfeWaehlen(i, an ? null : f.id)} />
                 })}
-                {daten.bandhilfe?.[u.id] ? (
+                {gewaehltesBand(daten, u) ? (
                   <span className="hilfewert">
                     <button type="button" className="textknopf" aria-label="Weniger Unterstützung" onClick={() => hilfeKgAendern(i, -1)}>−</button>
-                    <b>{hilfeText(hilfeKg(daten, daten.bandhilfe[u.id]))}</b>
+                    <b>{hilfeText(hilfeKg(daten, gewaehltesBand(daten, u)!))}</b>
                     <button type="button" className="textknopf" aria-label="Mehr Unterstützung" onClick={() => hilfeKgAendern(i, 1)}>+</button>
-                    {daten.bandhilfe_kg?.[daten.bandhilfe[u.id]] === undefined ? <small> geschätzt</small> : null}
+                    {daten.bandhilfe_kg?.[gewaehltesBand(daten, u)!] === undefined ? <small> geschätzt</small> : null}
                   </span>
                 ) : null}
               </div>
             ) : null}
             {(() => {
               // Vor dem ersten Satz: Hat das gewählte Band letztes Mal nicht gepasst, steht das passendere gleich da
-              const band = daten.bandhilfe?.[u.id]
+              const band = gewaehltesBand(daten, u)
               if (!bandhilfeMoeglich(u) || !band || saetze[i].some((x) => x.fertig)) return null
               const letzte = verlauf(daten, u.id, einheit.datum).slice(-1)[0]
-              const h = letzte ? hilfeAusLetztemMal(letzte.saetze, band, v.wdh_von, v.wdh_bis, v.rir, { uebung: u.id, koerper_kg: profil.koerpergewicht_kg, kg: (f) => hilfeKg(daten, f) }) : null
+              const halten = u.belastung === "zeit"
+              const h = !letzte ? null : halten ? hilfeAusLetztemMal(letzte.saetze.map(halteSatz), band, v.last ?? 0, v.last ?? 0, HALTEN_RESERVE_S) : hilfeAusLetztemMal(letzte.saetze, band, v.wdh_von, v.wdh_bis, v.rir, { uebung: u.id, koerper_kg: profil.koerpergewicht_kg, kg: (f) => hilfeKg(daten, f) })
               if (!h) return null
               const farbe = BANDFARBEN.find((x) => x.id === h.farbe)
               const jetzt = BANDFARBEN.find((x) => x.id === band)?.name ?? band
-              const ziel = v.wdh_von + (v.wdh_bis > v.wdh_von ? " bis " + v.wdh_bis : "")
+              const ziel = halten ? (v.last ?? 0) + " Sekunden" : v.wdh_von + (v.wdh_bis > v.wdh_von ? " bis " + v.wdh_bis : "")
+              const geschafft = halten ? h.wdh + " Sekunden" : h.wdh + " " + (h.wdh === 1 ? "Wiederholung" : "Wiederholungen")
               return (
                 <p className={"anpassung " + (h.richtung === "mehr" ? "runter" : "hoch")}>
                   <Sym name={h.richtung === "mehr" ? "pflaster" : "kurve"} groesse={18} />
                   <span>
-                    <b>Letztes Mal:</b> mit {jetzt} höchstens {h.wdh} {h.wdh === 1 ? "Wiederholung" : "Wiederholungen"}, Ziel sind {ziel}. {h.richtung === "mehr" ? "Nimm heute ein stärkeres Band" : "Nimm heute ein schwächeres Band"}: {farbe?.name ?? h.farbe} ({hilfeText(hilfeKg(daten, h.farbe))}).
+                    <b>Letztes Mal:</b> mit {jetzt} höchstens {geschafft}, Ziel sind {ziel}. {h.richtung === "mehr" ? "Nimm heute ein stärkeres Band" : "Nimm heute ein schwächeres Band"}: {farbe?.name ?? h.farbe} ({hilfeText(hilfeKg(daten, h.farbe))}).
                     <button type="button" className="knopf klein bandvorschlag" onClick={() => hilfeWaehlen(i, h.farbe)}>
                       <i className="bandpunkt" style={{ background: farbe?.farbe }} aria-hidden="true" />
                       Band {farbe?.name ?? h.farbe} nehmen

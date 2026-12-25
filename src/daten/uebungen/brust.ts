@@ -1500,6 +1500,7 @@ export const BRUST: UebungVoll[] = [
     geraete: [["kabelzug", "bank"]],
     belastung: "gewicht",
     hoehe_cm: 130,
+    kabel_rolle: "unten",
     gelenke: { schulter: 1 },
     stufe: 2,
     info: {
