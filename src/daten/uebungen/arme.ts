@@ -278,6 +278,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1, handgelenk: 1 },
     stufe: 1,
     golf: 2,
@@ -536,6 +537,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1 },
     stufe: 1,
     info: {
@@ -660,6 +662,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1, schulter: 1 },
     stufe: 2,
     einseitig: true,
@@ -705,6 +708,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1 },
     stufe: 1,
     info: {
@@ -746,6 +750,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1 },
     stufe: 1,
     einseitig: true,
@@ -788,6 +793,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 240,
+    kabel_rolle: "oben",
     gelenke: { ellbogen: 1, schulter: 1 },
     stufe: 2,
     info: {
@@ -1416,6 +1422,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug", "matte"], ["kabelzug", "bank"]],
     belastung: "gewicht",
     hoehe_cm: 130,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1 },
     stufe: 1,
     info: {
@@ -1542,6 +1549,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 210,
+    kabel_rolle: "oben",
     gelenke: { ellbogen: 1 },
     stufe: 1,
     info: {
@@ -1585,6 +1593,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 210,
+    kabel_rolle: "oben",
     gelenke: { ellbogen: 1 },
     stufe: 1,
     info: {
@@ -1626,6 +1635,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 210,
+    kabel_rolle: "oben",
     gelenke: { ellbogen: 1 },
     stufe: 1,
     einseitig: true,
@@ -1669,6 +1679,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 210,
+    kabel_rolle: "oben",
     gelenke: { ellbogen: 1, handgelenk: 1 },
     stufe: 1,
     info: {
@@ -1710,6 +1721,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 210,
+    kabel_rolle: "oben",
     gelenke: { ellbogen: 1 },
     stufe: 2,
     info: {
@@ -1793,6 +1805,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 240,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1, schulter: 1 },
     stufe: 1,
     info: {
@@ -1834,6 +1847,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 240,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1, schulter: 1 },
     stufe: 2,
     einseitig: true,
@@ -2125,6 +2139,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug", "bank"]],
     belastung: "gewicht",
     hoehe_cm: 130,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1 },
     stufe: 2,
     info: {
@@ -2294,6 +2309,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "unten",
     gelenke: { ellbogen: 1 },
     stufe: 1,
     einseitig: true,
@@ -2378,6 +2394,7 @@ export const ARME: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "oben",
     gelenke: { ellbogen: 1 },
     stufe: 2,
     einseitig: true,

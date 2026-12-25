@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { uebung } from "../src/daten/uebungen/index"
 import { einheitAusPlan, naechsterPlanTag, planAbschnitte, planVorgabe, letzteHaltezeit } from "../src/logik/eigenerPlan"
-import { JAHRESPLAN, berechnetesMaximum, jahresplanAnpassen, jahresplanOffen, jahresplanStarten, jahresplanTage, jahresplanVeraltet, planDecke, planRinge, klimmzugTest, laufA, laufB, quartalsMaximum, wocheVon } from "../src/logik/ganzjahresplan"
+import { JAHRESPLAN, berechnetesMaximum, jahresplanAnpassen, jahresplanOffen, jahresplanStarten, jahresplanTage, jahresplanVeraltet, planDecke, planRinge, klimmzugTest, laufA, prozentFuer, RESERVE_MAX, laufB, quartalsMaximum, wocheVon } from "../src/logik/ganzjahresplan"
 import { leer, neuesProfil } from "../src/logik/speicher"
 import type { Daten, PlanTag, Uebung } from "../src/logik/typen"
 
@@ -48,9 +48,26 @@ describe("Ganzjahresplan", () => {
     for (const n of leicht) expect(saetze(woche(n)), "Woche " + n).toBeLessThan(saetze(woche(n - 1)) * 0.8)
     expect(tage.some((t) => /test/i.test(t.titel))).toBe(false)
     // leichtere Woche: Gewicht bleibt, nur der Umfang sinkt
-    expect(woche(6)[0].uebungen.filter((u) => u.id === "kniebeuge_lh").map((u) => [u.saetze, u.prozent![0]])).toEqual([[2, 0.8]])
+    expect(woche(6)[0].uebungen.filter((u) => u.id === "kniebeuge_lh").map((u) => [u.saetze, u.prozent![0]])).toEqual([[2, 0.81]])
     // keine Einzelwiederholungen in den Hauptübungen
     for (const t of tage) for (const u of t.uebungen) if (u.prozent) expect(u.wdh_von, "Woche " + t.woche + " " + u.name).toBeGreaterThanOrEqual(2)
+  })
+
+  it("Prozent und Reserve passen zusammen, höchstens 4 im Tank (25.12.2026)", () => {
+    for (const t of tage)
+      for (const u of t.uebungen)
+        if (u.prozent) {
+          const ort = "Woche " + t.woche + " " + u.name
+          expect(u.rir!, ort).toBeLessThanOrEqual(RESERVE_MAX)
+          const faktor = u.id === "bankdruecken_lh_pause" ? 0.97 : 1
+          expect(u.prozent[0] * 100, ort).toBeGreaterThanOrEqual(prozentFuer(u.wdh_von, u.rir!) * faktor - 0.5)
+        }
+    // Bankdrücken mit Pause, Woche 1: 7 Wiederholungen mit 3 im Tank sind etwa 72,5 %, nicht 65 %
+    const bank = woche(1).flatMap((x) => x.uebungen).find((u) => u.id === "bankdruecken_lh_pause")!
+    expect([bank.wdh_von, bank.rir, bank.prozent![0]]).toEqual([7, 3, 0.725])
+    // Kreuzheben, Woche 1: schwerer Satz mit 4 im Tank statt 6
+    const kh = woche(1).flatMap((x) => x.uebungen).filter((u) => u.id === "kreuzheben_lh")
+    expect(kh.map((u) => [u.wdh_von, u.rir])).toEqual([[4, 4], [6, 4]])
   })
 
   it("jede Einheit passt in etwa eine Stunde", () => {
@@ -72,7 +89,7 @@ describe("Ganzjahresplan", () => {
 
   it("Hauptübungen: schwerer Satz und leichtere Sätze danach; es steigt immer nur eine Stellschraube", () => {
     const knie = (nr: number) => woche(nr)[0].uebungen.filter((u) => u.id === "kniebeuge_lh")
-    expect(knie(1).map((u) => [u.saetze, u.wdh_von, u.prozent![0]])).toEqual([[1, 5, 0.75], [2, 8, 0.7]])
+    expect(knie(1).map((u) => [u.saetze, u.wdh_von, u.prozent![0]])).toEqual([[1, 5, 0.765], [2, 8, 0.71]])
     expect(knie(3).map((u) => u.saetze)).toEqual([1, 3])
     expect(knie(5)[0].prozent![0]).toBeGreaterThan(knie(1)[0].prozent![0])
     // Von Woche zu Woche im Teil: nie leichter, und im schweren Satz wächst Gewicht oder Wiederholungszahl
@@ -197,16 +214,23 @@ describe("Ganzjahresplan und Deckenhöhe", () => {
   const flach = jahresplanTage(0, 240)
   const zuHoch = (t: PlanTag[], decke: number) => t.flatMap((x) => x.uebungen.filter((u) => u.id && uebung(u.id)!.hoehe_cm > decke && !/^(klimmzug|knieheben_haengend|dips_schlingentrainer)/.test(u.id)).map((u) => "Woche " + x.woche + " " + u.id))
 
-  it("unter 2,40 m: keine Sprünge nach oben, kein gestreckter Handstand, Muscle-up nur an tiefen Ringen", () => {
+  it("unter 2,40 m: keine Sprünge nach oben, kein freier Handstand, Muscle-up nur an tiefen Ringen", () => {
     expect(zuHoch(flach, 240)).toEqual([])
     const namen = new Set(flach.flatMap((t) => t.uebungen.map((u) => u.name)))
-    for (const n of ["Sprung auf die Box", "Strecksprung", "Hocksprung", "Niedersprung mit Absprung", "Squat Jump aus der Hocke", "Handstand an der Wand", "Handstand frei (Kick-ups)", "Ring-Muscle-up", "Brust-zur-Stange-Klimmzug"]) expect(namen.has(n), n).toBe(false)
-    expect(namen.has("Handstand im Winkel (Füße auf der Box)")).toBe(true)
+    for (const n of ["Sprung auf die Box", "Strecksprung", "Hocksprung", "Niedersprung mit Absprung", "Squat Jump aus der Hocke", "Handstand frei (Kick-ups)", "Ring-Muscle-up", "Brust-zur-Stange-Klimmzug", "Handstand im Winkel (Füße auf der Box)"]) expect(namen.has(n), n).toBe(false)
+    // Brust zur Wand passt unter 2,40 m (so im Training gehalten, 25.12.2026), das ganze Jahr über statt freier Kick-ups
+    expect(namen.has("Handstand an der Wand")).toBe(true)
+    expect(woche(47).flatMap((t) => t.uebungen).some((u) => u.id === "handstand_halten_wand")).toBe(false)
+    expect(flach.filter((t) => t.woche === 47).flatMap((t) => t.uebungen).some((u) => u.id === "handstand_halten_wand")).toBe(true)
+    // unter 2,20 m bleibt es beim Handstand im Winkel
+    const sehrFlach = new Set(jahresplanTage(0, 220).flatMap((t) => t.uebungen.map((u) => u.name)))
+    expect(sehrFlach.has("Handstand im Winkel (Füße auf der Box)")).toBe(true)
+    expect(sehrFlach.has("Handstand an der Wand")).toBe(false)
     expect(namen.has("Ring-Muscle-up an tiefen Ringen")).toBe(true)
     // Kein Hinweis schickt auf die Box oder nennt die Sprunghöhe
     for (const t of flach) {
       expect(t.hinweis || "").not.toMatch(/Sprunghöhe/)
-      for (const u of t.uebungen) expect(u.hinweis || "", "Woche " + t.woche + " " + u.name).not.toMatch(/auf die Box|Maximale Höhe|Brust zur Wand/)
+      for (const u of t.uebungen) expect(u.hinweis || "", "Woche " + t.woche + " " + u.name).not.toMatch(/auf die Box|Maximale Höhe/)
     }
     // Der Kontrast zur Kniebeuge springt nach vorn
     expect(flach.find((t) => t.woche === 20)!.uebungen.find((u) => u.id === "kniebeuge_lh")!.hinweis).toMatch(/3 Weitsprünge aus dem Stand/)
@@ -327,11 +351,13 @@ describe("Klimmzüge für wenige Wiederholungen", () => {
 describe("freie Halteübungen", () => {
   it("werden in Sekunden erfasst, nicht mit Gewicht", () => {
     const d = daten()
-    const t = jahresplanTage(0, 240)[0]
+    const t = jahresplanTage(0, 220)[0]
     const e = einheitAusPlan(d.profil!, d, t, "2027-01-04", 0, () => [])
     const p = e.plaetze.find((x) => x.uebung.name === "Handstand im Winkel (Füße auf der Box)")!
     expect(p.uebung.belastung).toBe("zeit")
     expect(p.vorgabe.last).toBe(20)
+    const w = einheitAusPlan(d.profil!, d, jahresplanTage(0, 240)[0], "2027-01-04", 0, () => []).plaetze.find((x) => x.uebung.id === "handstand_halten_wand")!
+    expect(w.vorgabe.last).toBe(30)
     const b = einheitAusPlan(d.profil!, d, tage[1], "2027-01-05", 0, () => []).plaetze.find((x) => x.uebung.name === "Tuck Front Lever")!
     expect(b.uebung.belastung).toBe("zeit")
   })

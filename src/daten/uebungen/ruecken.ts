@@ -814,6 +814,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["latzug"], ["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 220,
+    kabel_rolle: "oben",
     gelenke: { schulter: 1 },
     stufe: 1,
     golf: 2,
@@ -859,6 +860,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "oben",
     gelenke: { schulter: 1, knie: 1 },
     stufe: 2,
     golf: 2,
@@ -904,6 +906,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "oben",
     gelenke: { schulter: 1, knie: 1 },
     stufe: 1,
     info: {
@@ -1032,6 +1035,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 240,
+    kabel_rolle: "oben",
     gelenke: { schulter: 1 },
     stufe: 1,
     golf: 2,
@@ -1077,6 +1081,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 240,
+    kabel_rolle: "oben",
     gelenke: { schulter: 1 },
     stufe: 1,
     golf: 2,
@@ -1122,6 +1127,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "oben",
     gelenke: { schulter: 1, knie: 1 },
     stufe: 1,
     golf: 2,
@@ -1168,6 +1174,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelzug", "bank"]],
     belastung: "gewicht",
     hoehe_cm: 130,
+    kabel_rolle: "unten",
     gelenke: { schulter: 1 },
     stufe: 2,
     info: {
@@ -2212,6 +2219,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelrudern"], ["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 150,
+    kabel_rolle: "unten",
     gelenke: {},
     stufe: 1,
     golf: 1,
@@ -2302,6 +2310,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelzug"], ["band"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "oben",
     gelenke: { knie: 1 },
     stufe: 1,
     golf: 1,
@@ -3130,6 +3139,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "unten",
     gelenke: { nacken: 1 },
     stufe: 1,
     hinweis: "Zwischen zwei tiefen Kabeln stehen, Schultern nach oben innen ziehen.",
@@ -3173,6 +3183,7 @@ export const RUECKEN: UebungVoll[] = [
     geraete: [["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "unten",
     gelenke: { nacken: 1 },
     stufe: 1,
     info: {
@@ -3633,6 +3644,50 @@ export const RUECKEN: UebungVoll[] = [
       ],
       varianten: "Leichter: Füße auf einer Box abstützen oder ein Band unter der Hüfte. Schwerer: Advanced Tuck mit flachem Rücken und offener Hüfte, dann ein Bein gestreckt.",
       sicherheit: "Bei Schmerzen in Schulter oder Ellbogen abbrechen. Unter einer niedrigen Decke reichen Ringe auf Brusthöhe: Dann bleiben Kopf und Knie sicher unter der Decke."
+    }
+  },
+  {
+    id: "front_lever_tuck_band",
+    name: "Tuck Front Lever mit Band",
+    auch: ["Band-Assisted Tuck Front Lever", "Gehockte Waage mit Band", "Tuck Front Lever unterstützt"],
+    muster: "rumpf",
+    art: "kraft",
+    muskeln: ["latissimus", "bauch"],
+    sekundaer: ["oberer_ruecken", "schulter_hinten", "unterarm", "hueftbeuger"],
+    geraete: [["klimmzugstange", "band"]],
+    belastung: "zeit",
+    hoehe_cm: 200,
+    gelenke: { schulter: 1, ellbogen: 1 },
+    stufe: 2,
+    schwerer: "front_lever_tuck",
+    info: {
+      kurz: "Die Vorstufe zum Tuck Front Lever: dieselbe Haltung mit gestreckten Armen und Knien an der Brust, aber ein Band um die Stange trägt einen Teil des Körpers. So übst du genau die Haltung, die du später ohne Hilfe halten willst, statt einer anderen Übung.",
+      ausfuehrung: [
+        "Leg ein Widerstandsband als Schlaufe über die Stange und zieh das eine Ende durch das andere, so dass es fest hängt.",
+        "Greif die Stange schulterbreit im Obergriff und leg das Band unter die Hüfte, etwa auf Höhe des Beckens.",
+        "Zieh die Schulterblätter nach unten, spann den Bauch an und lass die Arme gestreckt.",
+        "Zieh die Knie dicht zur Brust und drück die gestreckten Arme in Richtung Hüfte, bis der Rücken waagerecht unter der Stange liegt.",
+        "Halte Hüfte und Schultern auf einer Höhe und die vorgegebene Zeit sauber.",
+        "Lass dich kontrolliert zurück in den Hang sinken und steig vorsichtig aus dem Band."
+      ],
+      atmung: "Vor dem Hochkippen einatmen und den Bauch fest machen, im Halten flach und ruhig weiteratmen statt zu pressen.",
+      fehler: [
+        "Ellbogen beugen sich: Dann arbeitet der Bizeps statt des Latissimus. Lieber ein stärkeres Band und gestreckte Arme.",
+        "Das Band rutscht zu den Knien: Dann trägt es zu viel. Es gehört unter das Becken.",
+        "Hüfte hängt tiefer als die Schultern: Knie dichter zur Brust oder ein stärkeres Band.",
+        "Mit Schwung hineinwerfen: Langsam hochkippen, sonst schnellt das Band zurück."
+      ],
+      vorteile: [
+        "Übt genau die Haltung des Tuck Front Levers, auch wenn du ihn ohne Hilfe noch gar nicht hältst.",
+        "Die Hilfe lässt sich mit der Bandfarbe Schritt für Schritt verringern.",
+        "Kräftigt Latissimus und Rumpf mit gestreckten Armen."
+      ],
+      tipps: [
+        "Wähle das Band so, dass du die Zeit mit 3 bis 5 Sekunden Reserve hältst. TrainMe schlägt nach jedem Satz ein stärkeres oder schwächeres Band vor.",
+        "Hältst du alle Sätze 8 Sekunden mit dem schwächsten Band, kommt im Plan wieder der Tuck Front Lever ohne Band."
+      ],
+      varianten: "Leichter: stärkeres Band oder Füße auf einer Box. Schwerer: schwächeres Band, dann der Tuck Front Lever ohne Band.",
+      sicherheit: "Das Band fest um die Stange legen und auf Risse prüfen. Bei Schmerzen in Schulter oder Ellbogen abbrechen."
     }
   },
   {

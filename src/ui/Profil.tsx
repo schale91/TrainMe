@@ -6,7 +6,8 @@ import { SPORTARTEN, positionVon } from "../daten/vorlagen"
 import { bildInfo } from "../daten/reha"
 import { heute, montagVon } from "../logik/plan"
 import { exportieren, importieren } from "../logik/speicher"
-import type { Daten, Profil as ProfilT } from "../logik/typen"
+import type { Daten, EinmalTermin, Profil as ProfilT } from "../logik/typen"
+import { TERMIN_ARTEN, kommendeTermine, terminName } from "../logik/termine"
 import { Blatt, Gruppe, Schalter, Seite, Segment, Zeile } from "./ios"
 import { BausteinListe } from "./Bausteine"
 import { rehaAktiv } from "../logik/reha"
@@ -31,7 +32,7 @@ import { kopplung, modus } from "./lebenswelt"
 import { entwickler, entwicklerSetzen } from "./entwickler"
 import { useChatSchluessel } from "./ChatSchluessel"
 
-export type Unterseite = null | "ziel" | "sport" | "orte" | "woche" | "koerper" | "ausnahmen" | "timer" | "sicherung" | "ueber" | "gesundheit" | "feedback" | "jahresplan" | "update" | "plan" | "lebenswelt" | "zusatz"
+export type Unterseite = null | "ziel" | "sport" | "orte" | "woche" | "koerper" | "ausnahmen" | "timer" | "sicherung" | "ueber" | "gesundheit" | "feedback" | "jahresplan" | "update" | "plan" | "lebenswelt" | "zusatz" | "termine"
 
 export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT) => void; ersetzen: (d: Daten) => void; zuruecksetzen: () => void; aendern: (f: (d: Daten) => void) => void; einstufen: () => void; start?: Unterseite; update: UpdateInfo | null; updateGefunden: (u: UpdateInfo | null) => void }) {
   const profil = props.daten.profil!
@@ -58,6 +59,12 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
     return (
       <Seite titel="Orte und Geräte" zurueck={zurueck}>
         <OrteEditor {...teil} />
+      </Seite>
+    )
+  if (seite === "termine")
+    return (
+      <Seite titel="Lauf oder Wettkampf" zurueck={zurueck}>
+        <TermineSeite daten={props.daten} aendern={props.aendern} />
       </Seite>
     )
   if (seite === "woche")
@@ -110,6 +117,7 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
         <Zeile symbol={<SymKachel name="bausteine" />} titel="Trainingsplan" wert={eigen ? props.daten.eigenerPlan?.name || "Eigener Plan" : "TrainMe plant"} onClick={() => setSeite("plan")} />
         <Zeile symbol={<SymKachel name="kalender" />} titel="Trainingswoche" wert={tage + " Trainingstage"} onClick={() => setSeite("woche")} />
         <Zeile symbol={<SymKachel name="haus" />} titel="Orte und Geräte" wert={profil.orte.map((o) => o.name).join(", ")} onClick={() => setSeite("orte")} />
+        <Zeile symbol={<SymKachel name="ziel" />} titel="Lauf oder Wettkampf" untertitel="An dem Tag und am Tag davor keine Beinübungen" wert={kommendeTermine(props.daten, heute())[0] ? datumText(kommendeTermine(props.daten, heute())[0].datum) : "keiner"} onClick={() => setSeite("termine")} />
         <Zeile symbol={<SymKachel name="puls" />} titel="Zusatzeinheiten" untertitel="z. B. morgens laufen, zusätzlich oder statt Kraft" wert={profil.bausteine?.length ? String(profil.bausteine.length) : "keine"} onClick={() => setSeite("zusatz")} />
         {!eigen ? <Zeile symbol={<SymKachel name="kalender" />} titel="Jahresplan" wert={phase ? phaseInfo(phase, profil.sport).name : "festlegen"} onClick={() => setSeite("jahresplan")} /> : null}
         {vorgemerkt ? (
@@ -209,6 +217,52 @@ export default function Profil(props: { daten: Daten; profilAendern: (p: ProfilT
         ) : null}
       </Blatt>
     </Seite>
+  )
+}
+
+/** Einzelne Termine wie Laufprüfung oder Wettkampf: eintragen und löschen */
+function TermineSeite(props: { daten: Daten; aendern: (f: (d: Daten) => void) => void }) {
+  const [datum, setDatum] = useState("")
+  const [art, setArt] = useState<EinmalTermin["art"]>("lauf")
+  const [name, setName] = useState("")
+  const kommend = kommendeTermine(props.daten, heute())
+  const neu = () => {
+    if (!datum) return
+    props.aendern((d) => void (d.termine = [...(d.termine || []).filter((t) => t.datum >= heute()), { datum, art, ...(name.trim() ? { name: name.trim() } : {}) }]))
+    setDatum("")
+    setName("")
+  }
+  return (
+    <>
+      <Gruppe titel="Kommende Termine" fuss="Am Tag selbst und am Tag davor plant TrainMe keine Beinübungen und keine Sprünge. Krafttraining für die Beine verschlechtert die Laufleistung für etwa 24 bis 48 Stunden (Doma et al. 2017).">
+        {kommend.length ? (
+          kommend.map((t) => (
+            <Zeile
+              key={t.datum + t.art}
+              titel={terminName(t)}
+              untertitel={datumText(t.datum)}
+              rechts={
+                <button type="button" className="textknopf" onClick={() => window.confirm(terminName(t) + " am " + datumText(t.datum) + " löschen?") && props.aendern((d) => void (d.termine = (d.termine || []).filter((x) => !(x.datum === t.datum && x.art === t.art))))}>
+                  Löschen
+                </button>
+              }
+            />
+          ))
+        ) : (
+          <Zeile titel="Noch kein Termin eingetragen" />
+        )}
+      </Gruppe>
+      <Gruppe titel="Neuer Termin">
+        <div className="terminneu">
+          <Segment werte={TERMIN_ARTEN} wert={art} onChange={setArt} />
+          <input type="date" aria-label="Datum" value={datum} min={heute()} onChange={(e) => setDatum(e.target.value)} />
+          <input type="text" aria-label="Name, zum Beispiel Laufprüfung" placeholder="Name, z. B. Laufprüfung (freiwillig)" value={name} onChange={(e) => setName(e.target.value)} />
+          <button type="button" className="knopf voll" disabled={!datum} onClick={neu}>
+            Eintragen
+          </button>
+        </div>
+      </Gruppe>
+    </>
   )
 }
 

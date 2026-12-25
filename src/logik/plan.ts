@@ -1,6 +1,7 @@
 // Wochenplanung: welche Einheit an welchem Tag, welche Übung jeden Platz füllt und wie viele Sätze in die Zeit passen.
 // Alles ist deterministisch: gleiche Einstellungen und gleiches Protokoll ergeben den gleichen Plan.
 
+import { ohneBeineVorTermin } from "./termine"
 import { AUFTEILUNG, ERSATZ, VORLAGEN, positionVon, type PlatzVorlage, type Position } from "../daten/vorlagen"
 import { hatSport, positionen, sporte } from "./auswahl"
 import { bildInfo } from "../daten/reha"
@@ -272,7 +273,8 @@ export function einheitFuer(profil: Profil, daten: Daten, datum: string): Einhei
  * Tageszeit: morgens vor dem Plan, abends danach.
  */
 export function wochenplan(grundprofil: Profil, daten: Daten, montag: string): Einheit[] {
-  const plan = wochenplanOhneBausteine(grundprofil, daten, montag)
+  // Laufprüfung oder Wettkampf heute oder morgen: ohne Beinübungen (logik/termine.ts)
+  const plan = wochenplanOhneBausteine(grundprofil, daten, montag).map((e) => ohneBeineVorTermin(e, daten))
   if (!grundprofil.bausteine?.length) return plan
   const extra = bausteinWoche(grundprofil, montag, plan, (datum, minuten, ort) => mobilitaetsEinheit(grundprofil, daten, datum, minuten, "ganz", ort))
   return [...plan, ...extra].sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : rang(a) - rang(b)))

@@ -1727,6 +1727,7 @@ export const BEINE_KNIE: UebungVoll[] = [
     geraete: [["band"], ["kabelzug"]],
     belastung: "gewicht",
     hoehe_cm: 200,
+    kabel_rolle: "unten",
     gelenke: { knie: 1 },
     stufe: 1,
     einseitig: true,

@@ -144,9 +144,29 @@ function halten(id: string | undefined, name: string, saetze: number, sek: numbe
   return u
 }
 
-/** Satz in Prozent vom Maximum (basis: Maximum einer anderen Übung) */
-function pz(id: string, name: string, saetze: number, wdh: number, prozent: number, rir: number, m: Mehr & { basis?: string } = {}): PlanUebung {
-  const u = ue(id, name, saetze, wdh, wdh, { ...m, rir })
+/** Höchste Reserve im Plan: Mehr lässt sich nicht eintragen („5+“), und weiter weg vom Limit baut kaum noch auf (Robinson 2024) */
+export const RESERVE_MAX = 4
+
+/** Anteil vom Maximum für Wiederholungen und Reserve, dieselbe Formel wie beim geschätzten Maximum (Epley mit Reserve) */
+export const prozentFuer = (wdh: number, rir: number) => Math.floor((100 / (1 + (wdh + rir) / 30)) * 2) / 2
+
+/**
+ * Bankdrücken mit Pause auf der Brust: etwas schwächer als ohne Pause, gerechnet mit 97 % (eigene Ableitung, Messungen
+ * dazu gibt es kaum).
+ */
+const PAUSE_FAKTOR = 0.97
+
+/**
+ * Satz in Prozent vom Maximum (basis: Maximum einer anderen Übung). Prozent und Reserve passen zusammen (Wunsch vom
+ * 25.12.2026): Die Reserve ist höchstens RESERVE_MAX, und die Prozente sind mindestens so hoch, wie es zu Wiederholungen
+ * und Reserve gehört. Vorher stand z. B. Bankdrücken mit Pause 7 Wiederholungen bei 65 % mit 3 im Tank da, nach der
+ * Formel sind das eher 9 im Tank.
+ */
+function pz(id: string, name: string, saetze: number, wdh: number, prozent: number, rir: number, m: Mehr & { basis?: string; pause_brust?: boolean } = {}): PlanUebung {
+  const r = Math.min(RESERVE_MAX, rir)
+  const mindest = Math.floor(prozentFuer(wdh, r) * (m.pause_brust ? PAUSE_FAKTOR : 1) * 2) / 2
+  prozent = Math.max(prozent, mindest)
+  const u = ue(id, name, saetze, wdh, wdh, { ...m, rir: r })
   u.prozent = [prozent / 100, prozent / 100]
   if (m.basis) u.basis = m.basis
   return u
@@ -233,6 +253,15 @@ function stufe(teil: number, i: number, h: Heben): Stufe {
   // Überkopfdrücken: nie unter 4 Wiederholungen im schweren Satz
   if (h === "ueberkopf" && twdh < 4) [twdh, tp] = [4, Math.min(tp, 82.5)]
   if (h === "bank" && teil === 1 && ds < 3) ds = 3
+  // Höchstens 4 im Tank (25.12.2026): Prozent mindestens passend zu Wiederholungen und Reserve, und nie leichter als in
+  // der Woche davor (sonst würde eine Wiederholung mehr mit weniger Gewicht erkauft)
+  tp = Math.max(tp, prozentFuer(twdh, RESERVE_MAX))
+  dp = Math.max(dp, prozentFuer(dwdh, RESERVE_MAX))
+  if (i > 0) {
+    const vor = stufe(teil, i - 1, h)
+    tp = Math.max(tp, vor.tp)
+    dp = Math.max(dp, vor.dp)
+  }
   return { twdh, tp, ds, dwdh, dp }
 }
 
@@ -314,6 +343,10 @@ function handstand(w: Woche, saetze: number): PlanUebung[] {
   }
   if (w.teil === 1) return [halten("handstand_halten_wand", "Handstand an der Wand", s, steig(w, 30, 5, 40), { gruppe: "S", hinweis: "Brust zur Wand, gerade Linie. Vorher 1 bis 2 Minuten Handgelenke vorbereiten und den Radschlag-Abgang üben." })]
   if (w.teil === 2) return [halten("handstand_halten_wand", "Handstand an der Wand", s, steig(w, 40, 5, 45), { gruppe: "S", hinweis: "Brust zur Wand. Fersen und Zehen abwechselnd kurz von der Wand lösen." })]
+  // Freie Kick-ups brauchen mehr Raum als der Handstand mit der Brust zur Wand: darunter weiter an der Wand, länger und mit
+  // Schultertippen als Vorbereitung auf das freie Halten (eigene Ableitung)
+  if (!passt(w, "handstand_frei"))
+    return [halten("handstand_halten_wand", "Handstand an der Wand", s, w.phase === 2 ? steig(w, 45, 5, 60) : 60, { gruppe: "S", hinweis: "Brust zur Wand, gerade Linie. Abwechselnd eine Hand kurz zur Schulter tippen, das bereitet das freie Halten vor. Für freie Kick-ups ist die Decke zu niedrig: Die gehen nur draußen oder in einem höheren Raum." })]
   const frei = w.phase === 2 ? steig(w, 6, 2, 10) : w.phase === 3 ? steig(w, 8, 2, 15) : 15
   return [halten("handstand_frei", "Handstand frei (Kick-ups)", Math.max(3, s + 1), frei, { gruppe: "S", pause: 40, hinweis: "Freie Sekunden sammeln: Jeder Versuch zählt, Ziel sind zusammen 30 bis 90 Sekunden. Abgang über den Radschlag. Wenn es heute nicht klappt, an die Wand (Brust zur Wand, 45 Sekunden)." })]
 }
@@ -588,13 +621,12 @@ function tagE(w: Woche): PlanUebung[] {
   const p = w.phase
   const pause =
     p === 1
-      ? pz("bankdruecken_lh_pause", "Bankdrücken mit Pause", saetzeIn(w, 3), 7, je([65, 67.5, 67.5, 70, 70, 72.5], w.i), Math.max(2, r), { basis: "bankdruecken_lh", warm: "2" })
+      ? pz("bankdruecken_lh_pause", "Bankdrücken mit Pause", saetzeIn(w, 3), 7, je([65, 67.5, 67.5, 70, 70, 72.5], w.i), Math.max(2, r), { basis: "bankdruecken_lh", warm: "2", pause_brust: true })
       : p === 2
-        ? pz("bankdruecken_lh_pause", "Bankdrücken mit Pause", saetzeIn(w, 3), 5, je([72.5, 75, 75, 77.5, 77.5, 80], w.i), 2, { basis: "bankdruecken_lh", warm: "2" })
+        ? pz("bankdruecken_lh_pause", "Bankdrücken mit Pause", saetzeIn(w, 3), 5, je([72.5, 75, 75, 77.5, 77.5, 80], w.i), 2, { basis: "bankdruecken_lh", warm: "2", pause_brust: true })
         : p === 3
-          ? pz("bankdruecken_lh_pause", "Bankdrücken mit Pause", saetzeIn(w, 3), 7, 70, 2, { basis: "bankdruecken_lh", warm: "2" })
-          : pz("bankdruecken_lh_pause", "Bankdrücken mit Pause", saetzeIn(w, 2), 4, je([77.5, 77.5, 80, 80, 82.5], w.i), 2, { basis: "bankdruecken_lh", warm: "2" })
-  if (leicht(w)) pause.prozent = [0.65, 0.65]
+          ? pz("bankdruecken_lh_pause", "Bankdrücken mit Pause", saetzeIn(w, 3), 7, 70, 2, { basis: "bankdruecken_lh", warm: "2", pause_brust: true })
+          : pz("bankdruecken_lh_pause", "Bankdrücken mit Pause", saetzeIn(w, 2), 4, je([77.5, 77.5, 80, 80, 82.5], w.i), 2, { basis: "bankdruecken_lh", warm: "2", pause_brust: true })
   const rudern = p === 2 ? ue("rudern_kabel", "Rudern am Kabelzug sitzend", saetzeIn(w, 3), 8, 10, { rir: 1 }) : ue("rudern_kh", "Einarmiges Rudern mit Kurzhantel", saetzeIn(w, 3), p === 4 ? 8 : 10, p === 4 ? 10 : 12, { rir: Math.max(1, r - 1), hinweis: "Bei schlechter Erholung fällt diese Übung als erste weg." })
   const nordic = ue("nordic", "Nordic Ham Curl", saetzeIn(w, p === 2 ? 3 : 2), 3, p === 1 ? 5 : 4, { rir: 2, hinweis: "Nur langsam ablassen, mit den Händen abfangen und zurückdrücken." })
   const fly = ue("kabel_flys_mitte", "Kabel-Flys auf Brusthöhe", saetzeIn(w, 2), p === 2 ? 10 : 12, 15, { rir: 1 })
@@ -681,7 +713,7 @@ function gruppenAngleichen(uebungen: PlanUebung[]): PlanUebung[] {
 }
 
 /** Fassung des Plans; steigt, wenn sich Inhalte ändern, die laufende Pläne übernehmen sollen */
-export const JAHRESPLAN_FASSUNG = 6
+export const JAHRESPLAN_FASSUNG = 7
 
 /**
  * Niedrigste Decke der Orte, an denen laut Wochenplan trainiert wird (sonst die des ersten Orts). Der Plan läuft

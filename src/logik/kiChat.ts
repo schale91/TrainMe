@@ -72,10 +72,12 @@ export function vorgabeZeile(p: Platz): string {
   return p.uebung.name + ": " + teile.join(", ")
 }
 
-function satzText(p: Platz, s: Satz): string {
+export function satzText(p: Platz, s: Satz): string {
   const l = lastText(p, s.last)
+  // Halteübung: immer Sekunden, auch 0 s (sonst stand „1 Wdh“ da, Fehler vom 25.12.2026); Reserve in Sekunden
+  if (p.uebung.belastung === "zeit") return (s.sekunden ?? 0) + " s gehalten" + (s.reserve_s !== undefined ? ", noch " + s.reserve_s + " s im Tank" : "") + (s.hilfe_band ? ", Band " + s.hilfe_band : "")
   const wdh = s.sekunden ? s.sekunden + " s" : s.wdh + " Wdh"
-  return (l ? l + " × " : "") + wdh + " RIR " + s.rir
+  return (l ? l + " × " : "") + wdh + " RIR " + s.rir + (s.hilfe_band ? ", Band " + s.hilfe_band : "")
 }
 
 /**

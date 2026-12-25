@@ -3,12 +3,13 @@
 // rechnet daraus das Gewicht für heute, führt Protokoll, Pausen und Supersätze. Übungen ohne Gegenstück in der
 // Übungsdatenbank laufen als freie Übung („frei:<Name>“) mit eigenem Verlauf.
 
-import { FREI, uebung } from "../daten/uebungen/index"
-import { abrunden } from "./gewichte"
+import { bandhilfeMoeglich, mitVorstufe } from "./bandhilfe"
+import { FREI, UEBUNGEN, uebung } from "../daten/uebungen/index"
+import { abrunden, passendeGruppe } from "./gewichte"
 import { stattAm } from "./bausteine"
 import { belastbaresE1rm, steigerungsGrenze } from "./progression"
 import { BRUECKE, LEICHT, aktiveKrankheit, nachKrankheit, rueckkehrStufen, schonEinheit, type Stufe } from "./krankheit"
-import type { Daten, EigenerPlan, Einheit, Erledigt, PlanTag, PlanUebung, Platz, Profil, Protokoll, Rolle, Uebung, Vorgabe } from "./typen"
+import type { Daten, EigenerPlan, Einheit, Erledigt, Geraet, Ort, PlanTag, PlanUebung, Platz, Profil, Protokoll, Rolle, Uebung, Vorgabe } from "./typen"
 
 export { FREI }
 
@@ -201,7 +202,10 @@ export function planVorgabe(daten: Daten, pu: PlanUebung, u: Uebung, lasten: num
       // Steigerung knapp über dem Geschafften: allgemeines Prinzip der progressiven Belastung; die 2 Sekunden sind
       // eigene Festlegung.
       const l = letzteHaltezeit(daten, idVon(pu), datum)
-      if (l && l.sekunden < pu.wdh_von) {
+      if (bandhilfeMoeglich(u)) {
+        // Mit Band als Hilfe bleibt die Zeit, das Band ändert sich (Vorschlag nach jedem Satz)
+        v.begruendung += " Mit Band zur Unterstützung: so stark wählen, dass du die Zeit mit 3 bis 5 Sekunden Reserve hältst. Nach jedem Satz schlägt TrainMe ein stärkeres oder schwächeres Band vor."
+      } else if (l && l.sekunden < pu.wdh_von) {
         v.last = Math.min(mitte, Math.max(3, l.sekunden + 2))
         if (v.last < mitte) v.unter_plan = true
         v.begruendung = "Letztes Mal (" + l.datum.split("-").reverse().join(".") + ") höchstens " + l.sekunden + " s, der Plan sieht " + (pu.wdh_text || spanne(pu) + " s") + " vor: heute " + v.last + " s je Satz, sauber gehalten."
@@ -285,6 +289,31 @@ export function planVorgabe(daten: Daten, pu: PlanUebung, u: Uebung, lasten: num
   return v
 }
 
+/** Geht die Übung mit den Geräten am Ort? Draußen und ein Stuhl gehen immer (wie mitAlltag in plan.ts). */
+/** Geht die Übung mit ihrem ersten, namensgebenden Gerät? */
+const hauptgeraetDa = (u: Uebung, ort: Ort) => !!u.geraete[0] && passendeGruppe({ ...u, geraete: [u.geraete[0]] }, [...ort.geraete, ...(["draussen", "stuhl"] as Geraet[])]) !== null
+const KABEL: Geraet[] = ["kabelzug", "kabelturm", "kabelzug_oben_unten"]
+
+/**
+ * Ersatz für eine Kabelübung im Plan, die am Ort nicht geht (z. B. Kabel-Flys auf Brusthöhe ohne verstellbaren Kabelzug,
+ * Wunsch vom 25.12.2026): dasselbe Bewegungsmuster mit möglichst vielen gleichen Hauptmuskeln und ähnlicher Belastungsart. Die
+ * Raumhöhe zählt hier nicht, die berücksichtigt der Plan selbst.
+ */
+export function ersatzAmOrt(u: Uebung, ort: Ort | undefined, profil: Pick<Profil, "ausgeschlossen">, gemacht: Pick<Protokoll, "uebung">[] = []): Uebung | null {
+  if (!ort || !ort.geraete.length) return null
+  // Eine Kabelübung, die nur mit ihrem Ausweichgerät ginge (z. B. Kabel-Flys mit Band), heißt nach dem Kabel: dann lieber
+  // eine Übung, die mit ihrem eigentlichen Gerät geht
+  // Nur Kabelübungen: Andere Planübungen bleiben, wie der Plan sie vorgibt (getauscht wird dann im Training)
+  const kabel = (u.geraete[0] || []).some((g) => KABEL.indexOf(g) >= 0)
+  if (!kabel || hauptgeraetDa(u, ort)) return null
+  const punkte = (x: Uebung) => x.muskeln.filter((m) => u.muskeln.indexOf(m) >= 0).length * 2 + (x.sekundaer || []).filter((m) => (u.sekundaer || []).indexOf(m) >= 0).length * 0.5 + (x.belastung === u.belastung ? 1 : 0) - Math.abs(x.stufe - u.stufe) * 0.5 + (bekannt.has(x.id) ? 1.5 : 0)
+  // Schon gemachte Übungen zuerst: Dafür gibt es Gewichte aus dem Verlauf, und man kennt sie
+  const bekannt = new Set(gemacht.map((p) => p.uebung))
+  const kandidaten = UEBUNGEN.filter((x) => x.muster === u.muster && x.id !== u.id && x.art === u.art && profil.ausgeschlossen.indexOf(x.id) < 0 && hauptgeraetDa(x, ort))
+  if (!kandidaten.length) return null
+  return kandidaten.reduce((a, b) => (punkte(b) > punkte(a) ? b : a))
+}
+
 /** Einheit für einen Plantag an einem Datum. lastenFuer: verfügbare Gewichte einer Übung am Ort. */
 export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum: string, ortIndex: number, lastenFuer: (u: Uebung) => number[]): Einheit {
   const eigens = daten.tagplan?.[String(tag.nr)]
@@ -297,6 +326,10 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
     if (tausch && uebung(tausch)) {
       const { prozent: _p, basis: _b, ...rest } = pu0
       pu = { ...rest, id: tausch, name: uebung(tausch)!.name }
+    } else {
+      // Hält man die Stufe noch gar nicht (z. B. Tuck Front Lever 0 s), kommt dieselbe Haltung mit Band
+      const stufe = mitVorstufe(daten.protokoll, idVon(pu), datum)
+      if (stufe !== idVon(pu) && uebung(stufe)) pu = { ...pu, id: stufe, name: uebung(stufe)!.name }
     }
     // Aus dem Wochenrückblick übernommen: mehr Sätze (höchstens sechs je Übung) oder nach dem Erholungs-Check weniger
     // (mindestens einer). Nicht bei Vorgaben in Prozent vom Maximum oder auf Zeit: die legt der Plan fest.
@@ -306,12 +339,20 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
     // Satzzahl nur für diesen Tag geändert: gilt so, wie sie eingestellt wurde
     const eigeneSaetze = eigens?.saetze?.[String(i)]
     if (typeof eigeneSaetze === "number" && eigeneSaetze >= 1) pu = { ...pu, saetze: Math.min(10, Math.round(eigeneSaetze)) }
+    // Geht die Übung mit den Geräten am Ort nicht, kommt ein passender Ersatz; Prozentangaben gelten dann nicht mehr
+    const geplant = planUebung(idVon(pu))
+    const statt = geplant && !tausch ? ersatzAmOrt(geplant, profil.orte[ortIndex], profil, daten.protokoll) : null
+    if (statt) {
+      const { prozent: _p, basis: _b, max_wdh: _m, ...rest } = pu
+      pu = { ...rest, id: statt.id, name: statt.name }
+    }
     const roh = planUebung(idVon(pu)) as Uebung
     // Freie Übung auf Zeit (z. B. Tuck Front Lever): in Sekunden erfassen, nicht mit Gewicht und Wiederholungen
     const u: Uebung = pu.zeit && roh.id.startsWith(FREI) ? { ...roh, belastung: "zeit" } : roh
     const rolle = rolleVon(pu, i)
     const vorgabe = planVorgabe(daten, pu, u, u.id.startsWith(FREI) ? [] : lastenFuer(u), datum, rolle)
     if (amPlatz && pu0.hinweis) vorgabe.begruendung = (vorgabe.begruendung + " " + pu0.hinweis).trim()
+    if (statt && geplant) vorgabe.begruendung = (geplant.name + " geht mit den Geräten an deinem Ort nicht, deshalb " + statt.name + ". " + vorgabe.begruendung).trim()
     // Klimmzüge nach Maximalzahl: Steht ein Test da, zeigt die Vorgabe die ausgerechneten Wiederholungen statt Prozent
     const gerechnet = !!pu.max_wdh && !pu.zeit && maxWiederholungen(daten, pu.basis || idVon(pu), datum) !== null
     const p: Platz = { rolle, muster: u.muster, uebung: u, vorgabe, warum: [], plantext: planText(gerechnet ? { ...pu, wdh_text: undefined, wdh_von: vorgabe.wdh_von, wdh_bis: vorgabe.wdh_bis } : pu) }

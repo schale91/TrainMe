@@ -79,6 +79,8 @@ export function niedriger(last: number, liste: number[]): number {
 
 /** Welche Gerätegruppe einer Übung an einem Ort passt, und welches Gerät die Last bestimmt. */
 export function passendeGruppe(u: Uebung, vorhanden: Geraet[]): { gruppe: Geraet[]; last: Geraet | null } | null {
+  // Kabelzug mit Rolle nur oben und unten: reicht für Kabelübungen, die an einer dieser Rollen gehen (Wunsch vom 25.12.2026)
+  if (u.kabel_rolle && vorhanden.indexOf("kabelzug_oben_unten") >= 0 && vorhanden.indexOf("kabelzug") < 0) vorhanden = [...vorhanden, "kabelzug"]
   for (const gruppe of u.geraete) {
     if (gruppe.every((x) => vorhanden.indexOf(x) >= 0)) {
       return { gruppe, last: gruppe.find((x) => LAST_GERAETE.indexOf(x) >= 0) || null }

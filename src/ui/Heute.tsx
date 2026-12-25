@@ -12,7 +12,7 @@ import type { Daten, Einheit } from "../logik/typen"
 import { tagesform } from "./gesundheit"
 import { tagMuskelnText } from "../logik/tagmuskeln"
 import { alleTage, formSchwach, tageswerte } from "../logik/gesundheit"
-import { aktiveKrankheit, auffaelligeTage, krankheitAn, pauseOhneKrankheit, wocheMitKrankheit } from "../logik/krankheit"
+import { aktiveKrankheit, auffaelligeTage, krankheitAn, pauseOhneKrankheit, rueckkehrBeenden, wocheMitKrankheit } from "../logik/krankheit"
 import { KrankCheck, KrankKarte, KrankNachfrage, KrankVorschlag } from "./Krank"
 import { letzterPlanTag, naechsterPlanTag, planZuEnde, ueberspringen } from "../logik/eigenerPlan"
 import { quartalsMaximum } from "../logik/ganzjahresplan"
@@ -352,6 +352,13 @@ export default function Heute(props: { daten: Daten; oeffnen: (e: Einheit) => vo
                 })
               }>
               Diesen Plantag auslassen
+            </button>
+          ) : null}
+          {fokus.schon?.art === "rueckkehr" ? (
+            <button type="button" className="textknopf" onClick={() => {
+                if (window.confirm("Ohne weitere Rückkehr-Stufen weiter? Nur, wenn du kein Fieber hast und dich das letzte Training nicht verschlechtert hat. Testtage bleiben bis eine Woche nach der Krankheit gesperrt.")) props.aendern?.((d) => rueckkehrBeenden(d, tag))
+              }}>
+              Ich bin wieder voll fit: normal weitertrainieren
             </button>
           ) : null}
           </>
