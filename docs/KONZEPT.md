@@ -250,6 +250,16 @@ insgesamt 1 bis 5 Minuten. Der Grund steht auf der Karte der nächsten Übung.
   - *Dauerhafte Tausche gelten auch für Vorstufen (ab 0.61):* Wer eine Vorstufe mit „Immer tauschen“ oder im Chat
     dauerhaft ersetzt, bekommt seinen Ersatz; ist sie nur ausgeschlossen, bleibt die Planübung. Vorher wurde ein
     dauerhafter Ersatz der Vorstufe übergangen, weil sie erst nach dem Ersatz eingesetzt wurde.
+  - *Supersatz am Rack (ab 0.62, Wunsch des Inhabers vom 31.12.2026):* Frontkniebeuge und Klimmzüge im Wechsel gehen
+    nicht, wenn die Klimmzugstange am Rack hängt. Braucht eine Übung im Supersatz das Rack und die andere die Stange,
+    kommt statt des Klimmzugs der passende Latzug (Untergriff, Obergriff oder neutral) mit 6 bis 10 Wiederholungen und
+    mindestens 2 im Tank, wenn es am Ort einen Latzug gibt (Vorschlag des Inhabers); sonst kommen beide nacheinander,
+    die Klimmzüge dann mit höchstens 90 Sekunden Pause, weil sie mit Reserve geplant sind (eigene Festlegung; längere
+    Pausen helfen vor allem bei schweren Sätzen nah am Limit). Belege: Supersätze bringen auf Dauer ähnlich viel Kraft und Muskel wie normale Sätze und sparen nur
+    Zeit (Zhang et al. 2025, Meta-Analyse, mäßige Evidenz). Latzug und Klimmzug fordern den Latissimus ähnlich, aber
+    nicht gleich (Doma et al. 2013, Vergleich der Muskelaktivität, schwache Evidenz); weil Kraft zum Teil an die geübte
+    Bewegung gebunden ist (Spezifität, ACSM 2009), bleiben die Klimmzüge an den anderen Tagen im Plan. Die 6 bis 10
+    Wiederholungen sind eigene Ableitung.
   - *Handstand an der Wand unter 2,40 m:* Die nötige Raumhöhe sinkt von 2,50 auf 2,30 m, weil er mit der Brust zur Wand
     unter 2,40 m gehalten wurde (eigene Schätzung). Freie Kick-ups brauchen weiter 2,50 m; darunter bleibt es das ganze
     Jahr beim Handstand an der Wand, später länger und mit Schultertippen (eigene Ableitung).
@@ -412,7 +422,9 @@ Den Claude-Schlüssel trägt man unter Profil, Gruppe App, „Chat mit Claude“
 - Halperin I et al. (2022): Accuracy in Predicting Repetitions to Task Failure in Resistance Exercise: A Scoping Review and Exploratory Meta-analysis. *Sports Medicine* 52(2), 377–390.
 - Plotkin D et al. (2022): Progressive overload without progressing load? The effects of load or repetition progression on muscular adaptations. *PeerJ* 10, e14142.
 - Wilk M, Zajac A, Tufano JJ (2021): The Influence of Movement Tempo During Resistance Training on Muscular Strength and Hypertrophy Responses: A Review. *Sports Medicine* 51(8), 1629–1650.
+- Doma K, Deakin GB, Ness KF (2013): Kinematic and electromyographic comparisons between chin-ups and lat-pull down exercises. *Sports Biomechanics* 12(3).
 - Roig M, O'Brien K, Kirk G, Murray R, McKinnon P, Shadgan B, Reid WD (2009): The effects of eccentric versus concentric resistance training on muscle strength and mass in healthy adults: a systematic review with meta-analyses. *British Journal of Sports Medicine* 43(8), 556–568.
+- Zhang X, Weakley J, Li H, Li Z, García-Ramos A (2025): Superset versus traditional resistance training prescriptions: a systematic review and meta-analysis exploring acute and chronic effects on mechanical, metabolic, and perceptual variables. *Sports Medicine* (2025).
 - Schoenfeld BJ, Ogborn DI, Krieger JW (2015): Effect of repetition duration during resistance training on muscle hypertrophy: a systematic review and meta-analysis. *Sports Medicine* 45(4), 577–585.
 - Hickmott LM et al. (2022): The Effect of Load and Volume Autoregulation on Muscular Strength and Hypertrophy: A Systematic Review and Meta-Analysis. *Sports Medicine – Open* 8, 9.
 - Travis SK et al. (2020): Tapering and Peaking Maximal Strength for Powerlifting Performance: A Review. *Sports* 8(9), 125.
