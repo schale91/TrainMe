@@ -6,7 +6,8 @@
 import type { Anfrage } from "./abgleich"
 import type { ChatAenderung } from "./kiAenderung"
 import { uebungsListe } from "./kiAenderung"
-import type { Platz, Satz } from "./typen"
+import { uebung } from "../daten/uebungen/index"
+import type { Daten, Platz, Satz } from "./typen"
 
 export interface ChatNachricht {
   rolle: "ich" | "claude"
@@ -52,6 +53,32 @@ export interface ChatKontext {
   uebungen?: string
   /** Mögliche Ersatzübungen je Stelle */
   auswahl?: string
+  /** Dauerhaft getauschte Übungen („Immer tauschen“ oder dauerhafter Tausch im Chat), damit Claude sie nicht wieder vorschlägt */
+  dauerhaft?: string
+  /** Seine letzten Notizen nach dem Training */
+  notizen?: string
+}
+
+const nameVon = (id: string) => uebung(id)?.name ?? id.replace(/^frei:/, "")
+
+/** Dauerhafte Tausche als Text, eine Zeile je Übung */
+export function dauerhaftText(d: Pick<Daten, "ersatz">): string {
+  return Object.entries(d.ersatz || {}).map(([von, nach]) => nameVon(von) + " → " + nameVon(nach)).join("\n")
+}
+
+/** Notizen nach dem Training aus den letzten 60 Tagen vor datum, neueste zuerst, höchstens 10 */
+export function notizenText(d: Pick<Daten, "protokoll">, datum: string): string {
+  const ab = new Date(new Date(datum + "T12:00:00").getTime() - 60 * 86400000).toISOString().slice(0, 10)
+  const gesehen = new Set<string>()
+  const zeilen: string[] = []
+  for (const p of [...d.protokoll].filter((p) => p.notiz?.trim() && p.datum >= ab && p.datum <= datum).sort((a, b) => (a.datum < b.datum ? 1 : -1))) {
+    const t = p.datum + ": " + p.notiz!.trim()
+    if (gesehen.has(t)) continue
+    gesehen.add(t)
+    zeilen.push(t)
+    if (zeilen.length >= 10) break
+  }
+  return zeilen.join("\n")
 }
 
 const zahl = (x: number) => String(Math.round(x * 10) / 10).replace(".", ",")
@@ -84,7 +111,7 @@ export function satzText(p: Platz, s: Satz): string {
  * Lage für den Chat aus dem laufenden Training: Plan, aktuelle Übung mit Satznummer und was schon abgehakt ist.
  * aktiv: Index der Übung, die gerade dran ist (-1: alles erledigt).
  */
-export function trainingsKontext(a: { datum: string; einheit: string; plaetze: Platz[]; saetze: (Satz & { fertig: boolean })[][]; aktiv: number; jetzt?: Date; version?: string; auswahl?: string }): ChatKontext {
+export function trainingsKontext(a: { datum: string; einheit: string; plaetze: Platz[]; saetze: (Satz & { fertig: boolean })[][]; aktiv: number; jetzt?: Date; version?: string; auswahl?: string; daten?: Pick<Daten, "ersatz" | "protokoll"> }): ChatKontext {
   const jetzt = a.jetzt ?? new Date()
   const k: ChatKontext = {
     datum: a.datum,
@@ -95,6 +122,12 @@ export function trainingsKontext(a: { datum: string; einheit: string; plaetze: P
     plan: a.plaetze.map((p, i) => i + 1 + ". " + vorgabeZeile(p)).join("\n"),
     uebungen: uebungsListe(a.plaetze, a.saetze),
     ...(a.auswahl ? { auswahl: a.auswahl } : {}),
+  }
+  if (a.daten) {
+    const t = dauerhaftText(a.daten)
+    if (t) k.dauerhaft = t
+    const n = notizenText(a.daten, a.datum)
+    if (n) k.notizen = n
   }
   const p = a.plaetze[a.aktiv]
   if (p) {

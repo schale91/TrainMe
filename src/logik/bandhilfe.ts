@@ -3,7 +3,7 @@
 // sieht, wie die Hilfe über die Wochen kleiner wird. Wie viel ein Band abnimmt, hängt vom Hersteller und von der
 // Dehnung ab: Die Werte hier sind grobe Startwerte und lassen sich je Farbe anpassen.
 
-import type { Daten, Protokoll, Satz, Uebung } from "./typen"
+import type { Daten, Satz, Uebung } from "./typen"
 
 /** Farben von leicht (wenig Hilfe) bis schwer (viel Hilfe), wie in der Bandwahl des Trainings */
 export const HILFE_FARBEN = ["gelb", "rot", "schwarz", "lila", "grün", "blau", "orange"] as const
@@ -59,32 +59,6 @@ export function gewaehltesBand(daten: Pick<Daten, "bandhilfe">, u: Pick<Uebung, 
 
 /** Ein Haltesatz als Satz für die Bandregeln: Sekunden statt Wiederholungen, Sekunden Reserve statt „im Tank“ */
 export const halteSatz = (s: Pick<Satz, "sekunden" | "reserve_s" | "hilfe_band">): Pick<Satz, "wdh" | "rir" | "hilfe_band"> => ({ wdh: s.sekunden ?? 0, rir: s.reserve_s ?? 0, hilfe_band: s.hilfe_band })
-
-/**
- * Vorstufe mit Band statt Tuck Front Lever (Wunsch vom 25.12.2026, eigene Festlegung der Schwellen): Wer die Haltung
- * zuletzt höchstens 2 Sekunden hielt, bekommt den Tuck Front Lever mit Band. Zurück ohne Band geht es, sobald beim
- * letzten Mal alle Sätze mit dem schwächsten Band mindestens 8 Sekunden hielten. Dieselbe Haltung mit Hilfe statt einer
- * anderen Übung: Kraft wächst am meisten in der geübten Haltung (Spezifität, ACSM 2009); Studien zu Front-Lever-Stufen
- * gibt es nicht, das Vorgehen ist Trainerpraxis.
- */
-export const VORSTUFE_MIT_BAND: Record<string, { mit: string; ab_s: number; bis_s: number }> = {
-  front_lever_tuck: { mit: "front_lever_tuck_band", ab_s: 2, bis_s: 8 },
-}
-
-/** Welche Übung statt der Planübung dran ist: die Vorstufe mit Band oder die Übung selbst */
-export function mitVorstufe(protokoll: Pick<Protokoll, "uebung" | "datum" | "saetze">[], id: string, datum: string): string {
-  const v = VORSTUFE_MIT_BAND[id]
-  if (!v) return id
-  const letzte = (x: string) => protokoll.filter((p) => p.uebung === x && p.datum < datum && p.saetze.length).sort((a, b) => (a.datum < b.datum ? -1 : 1)).slice(-1)[0]
-  const ohne = letzte(id)
-  const mit = letzte(v.mit)
-  if (mit && (!ohne || mit.datum >= ohne.datum)) {
-    const geschafft = mit.saetze.every((s) => s.hilfe_band === HILFE_FARBEN[0] && (s.sekunden ?? 0) >= v.bis_s)
-    return geschafft ? id : v.mit
-  }
-  if (ohne && Math.max(0, ...ohne.saetze.map((s) => s.sekunden ?? 0)) <= v.ab_s) return v.mit
-  return id
-}
 
 /** kg, die ein Band dieser Farbe abnimmt: eigener Wert oder Startwert */
 export function hilfeKg(daten: Pick<Daten, "bandhilfe_kg">, farbe: string): number {

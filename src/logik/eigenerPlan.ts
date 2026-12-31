@@ -3,7 +3,8 @@
 // rechnet daraus das Gewicht für heute, führt Protokoll, Pausen und Supersätze. Übungen ohne Gegenstück in der
 // Übungsdatenbank laufen als freie Übung („frei:<Name>“) mit eigenem Verlauf.
 
-import { bandhilfeMoeglich, mitVorstufe } from "./bandhilfe"
+import { bandhilfeMoeglich } from "./bandhilfe"
+import { mitVorstufe, vorstufeHeute } from "./vorstufe"
 import { FREI, UEBUNGEN, uebung } from "../daten/uebungen/index"
 import { abrunden, passendeGruppe } from "./gewichte"
 import { stattAm } from "./bausteine"
@@ -319,6 +320,8 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
   const eigens = daten.tagplan?.[String(tag.nr)]
   // Viele Hinweise zu einzelnen Übungen (z. B. Jahresplan): Sie stehen dann bei der Übung statt gesammelt über der Einheit
   const amPlatz = tag.uebungen.filter((pu) => pu.hinweis).length > 3
+  // Hinweis je Übung: der aus dem Plan, bei einer Vorstufe ihr eigener
+  const hinweisVon: (string | undefined)[] = tag.uebungen.map((pu) => pu.hinweis)
   const plaetze: Platz[] = tag.uebungen.map((pu0, i) => {
     let pu = mitErsatz(daten, pu0)
     // Nur für diesen Tag getauscht (Tag vorab angesehen und angepasst): geht vor dem dauerhaften Ersatz
@@ -327,9 +330,28 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
       const { prozent: _p, basis: _b, ...rest } = pu0
       pu = { ...rest, id: tausch, name: uebung(tausch)!.name }
     } else {
-      // Hält man die Stufe noch gar nicht (z. B. Tuck Front Lever 0 s), kommt dieselbe Haltung mit Band
-      const stufe = mitVorstufe(daten.protokoll, idVon(pu), datum)
-      if (stufe !== idVon(pu) && uebung(stufe)) pu = { ...pu, id: stufe, name: uebung(stufe)!.name }
+      // Hält man die Stufe noch gar nicht (z. B. Tuck Front Lever 0 s), kommt eine Vorstufe (vorstufe.ts). Wer die Vorstufe
+      // dauerhaft getauscht oder ausgeschlossen hat (z. B. im Chat), bekommt seinen Ersatz oder die Planübung.
+      const id = idVon(pu)
+      const stufe = mitVorstufe(daten.protokoll, id, datum)
+      const heute = stufe !== id ? vorstufeHeute(daten.protokoll, id, datum) : null
+      if (heute && uebung(stufe)) {
+        const neu = mitErsatz(daten, { ...pu, id: stufe, name: uebung(stufe)!.name })
+        if (idVon(neu) !== stufe) pu = neu
+        else if (profil.ausgeschlossen.indexOf(stufe) < 0) {
+          const { prozent: _p, basis: _b, max_wdh: _m, zeit: _z, wdh_text: _t, ...rest } = pu
+          pu = {
+            ...rest,
+            id: stufe,
+            name: uebung(stufe)!.name,
+            saetze: heute.saetze,
+            wdh_von: heute.wdh_von,
+            wdh_bis: heute.wdh_bis,
+            rir: heute.rir,
+          }
+          hinweisVon[i] = "Statt " + pu0.name + ", solange die Haltung noch nicht hält: jede Wiederholung in " + heute.tempo + " Sekunden absenken. Schaffst du in allen Sätzen 5, geht es beim nächsten Mal langsamer."
+        }
+      }
     }
     // Aus dem Wochenrückblick übernommen: mehr Sätze (höchstens sechs je Übung) oder nach dem Erholungs-Check weniger
     // (mindestens einer). Nicht bei Vorgaben in Prozent vom Maximum oder auf Zeit: die legt der Plan fest.
@@ -351,7 +373,7 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
     const u: Uebung = pu.zeit && roh.id.startsWith(FREI) ? { ...roh, belastung: "zeit" } : roh
     const rolle = rolleVon(pu, i)
     const vorgabe = planVorgabe(daten, pu, u, u.id.startsWith(FREI) ? [] : lastenFuer(u), datum, rolle)
-    if (amPlatz && pu0.hinweis) vorgabe.begruendung = (vorgabe.begruendung + " " + pu0.hinweis).trim()
+    if (amPlatz && hinweisVon[i]) vorgabe.begruendung = (vorgabe.begruendung + " " + hinweisVon[i]).trim()
     if (statt && geplant) vorgabe.begruendung = (geplant.name + " geht mit den Geräten an deinem Ort nicht, deshalb " + statt.name + ". " + vorgabe.begruendung).trim()
     // Klimmzüge nach Maximalzahl: Steht ein Test da, zeigt die Vorgabe die ausgerechneten Wiederholungen statt Prozent
     const gerechnet = !!pu.max_wdh && !pu.zeit && maxWiederholungen(daten, pu.basis || idVon(pu), datum) !== null
@@ -362,7 +384,7 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
   const hinweise: string[] = []
   if (tag.abschnitt || tag.woche) hinweise.push([daten.eigenerPlan?.name, tag.abschnitt, tag.woche ? "Woche " + tag.woche : ""].filter(Boolean).join(" · "))
   if (tag.hinweis) hinweise.push(tag.hinweis)
-  if (!amPlatz) for (const pu of tag.uebungen) if (pu.hinweis) hinweise.push(pu.name + ": " + pu.hinweis)
+  if (!amPlatz) tag.uebungen.forEach((pu, i) => void (hinweisVon[i] && hinweise.push((hinweisVon[i] === pu.hinweis ? pu.name : plaetze[i].uebung.name) + ": " + hinweisVon[i])))
   const mehr = Array.from(new Set(plaetze.filter((p, i) => (daten.satzplus?.[p.uebung.id]?.n ?? 0) > 0 && !tag.uebungen[i].prozent && !tag.uebungen[i].zeit).map((p) => p.uebung.name + " (+" + daten.satzplus![p.uebung.id].n + ")")))
   if (mehr.length) hinweise.push("Mehr Sätze als im Plan bei " + mehr.join(", ") + " (aus deinem Wochenrückblick übernommen).")
   const weniger = Array.from(new Set(plaetze.filter((p, i) => (daten.satzplus?.[p.uebung.id]?.n ?? 0) < 0 && !tag.uebungen[i].prozent && !tag.uebungen[i].zeit).map((p) => p.uebung.name + " (" + daten.satzplus![p.uebung.id].n + ")")))

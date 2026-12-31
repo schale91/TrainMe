@@ -2,7 +2,7 @@
 // der Wand, Prozent passend zur Reserve, höchstens 4 im Tank, Termine ohne Beinübungen
 import { describe, expect, it } from "vitest"
 import { uebung } from "../src/daten/uebungen/index"
-import { bandhilfeMoeglich, gewaehltesBand, halteSatz, hilfeVorschlag, mitVorstufe, HALTEN_RESERVE_S } from "../src/logik/bandhilfe"
+import { bandhilfeMoeglich, gewaehltesBand, halteSatz, hilfeVorschlag, HALTEN_RESERVE_S } from "../src/logik/bandhilfe"
 import { ersatzAmOrt, planAusText, planWoche } from "../src/logik/eigenerPlan"
 import { passendeGruppe } from "../src/logik/gewichte"
 import { zuordnen } from "../src/logik/kraftbuch"
@@ -12,13 +12,12 @@ import { satzAnpassung } from "../src/logik/progression"
 import { reserveOffen } from "../src/logik/satzhilfen"
 import { leer, neuesProfil } from "../src/logik/speicher"
 import { kommendeTermine, ohneBeineVorTermin, terminNah } from "../src/logik/termine"
-import type { Daten, Einheit, Ort, Platz, Protokoll, Uebung, Vorgabe } from "../src/logik/typen"
+import type { Daten, Einheit, Ort, Platz, Uebung, Vorgabe } from "../src/logik/typen"
 
 const U = (id: string) => uebung(id) as Uebung
 const vorgabe = (x: Partial<Vorgabe> = {}): Vorgabe => ({ saetze: 3, wdh_von: 6, wdh_bis: 6, rir: 3, last: 100, modell: "rir", pause_s: 120, begruendung: "", ...x })
 const platz = (id: string, v: Partial<Vorgabe> = {}): Platz => ({ rolle: "haupt", muster: U(id).muster, uebung: U(id), vorgabe: vorgabe(v), warum: [] })
 const einheit = (datum: string, ids: string[]): Einheit => ({ datum, titel: "E", art: "kraft", ort: 0, minuten: 60, plaetze: ids.map((id) => platz(id)), hinweise: [] })
-const prot = (datum: string, uebung: string, saetze: Protokoll["saetze"]): Protokoll => ({ datum, uebung, saetze })
 
 describe("Chat: Halteübungen in Sekunden", () => {
   it("0 s steht als 0 s da, nicht als 1 Wdh", () => {
@@ -29,21 +28,7 @@ describe("Chat: Halteübungen in Sekunden", () => {
   })
 })
 
-describe("Tuck Front Lever: Vorstufe mit Band", () => {
-  it("hält man ihn gar nicht, kommt die Fassung mit Band, bis alle Sätze mit Gelb 8 s halten", () => {
-    expect(mitVorstufe([], "front_lever_tuck", "2026-12-29")).toBe("front_lever_tuck")
-    const null_s = [prot("2026-12-25", "front_lever_tuck", [{ last: null, wdh: 1, rir: 4, sekunden: 0 }])]
-    expect(mitVorstufe(null_s, "front_lever_tuck", "2026-12-29")).toBe("front_lever_tuck_band")
-    const fuenf_s = [prot("2026-12-25", "front_lever_tuck", [{ last: null, wdh: 1, rir: 2, sekunden: 5 }])]
-    expect(mitVorstufe(fuenf_s, "front_lever_tuck", "2026-12-29")).toBe("front_lever_tuck")
-    const mitGruen = [...null_s, prot("2026-12-29", "front_lever_tuck_band", [{ last: null, wdh: 1, rir: 2, sekunden: 8, hilfe_band: "grün" }])]
-    expect(mitVorstufe(mitGruen, "front_lever_tuck", "2027-01-02")).toBe("front_lever_tuck_band")
-    const mitGelb = [...mitGruen, prot("2027-01-20", "front_lever_tuck_band", [8, 9, 8].map((s) => ({ last: null, wdh: 1, rir: 2, sekunden: s, hilfe_band: "gelb" })))]
-    expect(mitVorstufe(mitGelb, "front_lever_tuck", "2027-01-22")).toBe("front_lever_tuck")
-    // andere Übungen bleiben, wie sie sind
-    expect(mitVorstufe(null_s, "front_lever_advanced_tuck", "2026-12-29")).toBe("front_lever_advanced_tuck")
-  })
-
+describe("Tuck Front Lever mit Band", () => {
   it("Band als Hilfe beim Halten: Startband Grün, Vorschlag aus Sekunden und Sekunden Reserve", () => {
     const u = U("front_lever_tuck_band")
     expect(u.belastung).toBe("zeit")

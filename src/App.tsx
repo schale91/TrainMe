@@ -443,6 +443,11 @@ export default function App() {
               if (e[neu] === id) delete e[neu]
             }
             d.ersatz = e
+          })} tauschAufheben={(id, neu) => aendern((d) => {
+            d.profil!.ausgeschlossen = d.profil!.ausgeschlossen.filter((x) => x !== id)
+            const e = { ...(d.ersatz || {}) }
+            if (e[id] === neu) delete e[id]
+            d.ersatz = e
           })} bandfarbe={(id, f) => aendern((d) => {
             const b = { ...(d.bandfarben || {}) }
             if (f) b[id] = f

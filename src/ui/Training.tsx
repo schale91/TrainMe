@@ -137,7 +137,7 @@ function pausenTon(an: boolean | undefined) {
 const suchNormal = (t: string) => t.trim().toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ß/g, "ss").replace(/[-\s]+/g, " ")
 
 
-export default function Training(props: { daten: Daten; einheit: Einheit; zurueck: () => void; abschliessen: (e: Einheit, p: Protokoll[], vollstaendig: boolean, schmerzVor?: number, zeit?: TrainingsZeit) => void; ausschliessen: (id: string, neu?: string) => void; bandfarbe?: (id: string, farbe: string | null) => void; satzform?: (id: string, form: Satzform) => void; bandhilfe?: (id: string, farbe: string | null) => void; bandhilfeKg?: (farbe: string, kg: number) => void; tagplan?: (nr: number, a: { stelle: number; tausch?: string; saetze?: number } | null) => void; journal?: (e: Wochenjournal) => void }) {
+export default function Training(props: { daten: Daten; einheit: Einheit; zurueck: () => void; abschliessen: (e: Einheit, p: Protokoll[], vollstaendig: boolean, schmerzVor?: number, zeit?: TrainingsZeit) => void; ausschliessen: (id: string, neu?: string) => void; tauschAufheben?: (id: string, neu: string) => void; bandfarbe?: (id: string, farbe: string | null) => void; satzform?: (id: string, form: Satzform) => void; bandhilfe?: (id: string, farbe: string | null) => void; bandhilfeKg?: (farbe: string, kg: number) => void; tagplan?: (nr: number, a: { stelle: number; tausch?: string; saetze?: number } | null) => void; journal?: (e: Wochenjournal) => void }) {
   const { daten, einheit } = props
   const profil = daten.profil!
   // Reha: Schmerz je Satz statt Reserve, Schmerz vor dem Training
@@ -984,6 +984,8 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
     setPlaetze(r.plaetze)
     setSaetze(r.saetze)
     setAngepasst([...angepasst, "ki"])
+    // Geht eine Übung für ihn generell nicht, merkt sich die App den Tausch wie „Immer tauschen“ (auch im Plan)
+    for (const t of r.dauerhaft) props.ausschliessen(t.von, t.nach)
     meldung("Plan für heute angepasst", {
       description: [...r.texte, ...r.abgelehnt].join("\n"),
       duration: 12000,
@@ -994,6 +996,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
           setPlaetze(vorher.plaetze)
           setSaetze(vorher.saetze)
           setAngepasst(vorher.angepasst)
+          for (const t of r.dauerhaft) props.tauschAufheben?.(t.von, t.nach)
         },
       },
     })
@@ -1060,7 +1063,7 @@ export default function Training(props: { daten: Daten; einheit: Einheit; zuruec
         <span className="navrechts">
           <KiChat
             tag={einheit.datum}
-            kontext={() => trainingsKontext({ datum: einheit.datum, einheit: einheit.titel, plaetze, saetze, aktiv: aktiveUebung, version: __VERSION__, auswahl: auswahlListe(plaetze, (i) => alternativen(profil, ort, plaetze[i].muster, plaetze[i].uebung.id)) })}
+            kontext={() => trainingsKontext({ datum: einheit.datum, einheit: einheit.titel, plaetze, saetze, aktiv: aktiveUebung, version: __VERSION__, daten, auswahl: auswahlListe(plaetze, (i) => alternativen(profil, ort, plaetze[i].muster, plaetze[i].uebung.id)) })}
             anwenden={kiAnwenden}
           />
           <span className="satzzaehler">{erledigt}/{gesamt}</span>

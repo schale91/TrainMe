@@ -234,11 +234,22 @@ insgesamt 1 bis 5 Minuten. Der Grund steht auf der Karte der nächsten Übung.
     wieder voll fit“ entfallen die übrigen Stufen, Testtage bleiben eine Woche gesperrt. Pausen bis etwa drei Wochen
     kosten kaum messbare Kraft (McMaster et al. 2013, systematische Übersicht, mäßige Evidenz); die Stufen selbst sind
     Erfahrungswissen der Sportmedizin.
-  - *Tuck Front Lever mit Band:* Hält man den Tuck Front Lever höchstens 2 Sekunden, plant TrainMe dieselbe Haltung mit
-    einem Band um die Stange unter dem Becken. Das Band passt sich wie beim Klimmzug an, nur nach Sekunden und Sekunden
-    Reserve (Startband Grün, eigene Festlegung). Ohne Band geht es weiter, sobald alle Sätze mit dem schwächsten Band 8
-    Sekunden halten (eigene Festlegung). Dieselbe Haltung mit Hilfe statt einer anderen Übung folgt dem Prinzip der
-    Spezifität (ACSM 2009); Studien zu Front-Lever-Stufen gibt es nicht, das Vorgehen ist Trainerpraxis.
+  - *Tuck-Front-Lever-Negative statt Band (ab 0.61, Wunsch des Inhabers vom 31.12.2026):* Die Fassung mit Band
+    trug nicht, weil die Bänder zu lang waren, sobald die Hüfte oben war. Hält man den Tuck Front Lever höchstens 2
+    Sekunden, kommen jetzt Negative: aus dem Kopfüberhang mit angezogenen Knien (Hüfte über den Schultern) mit
+    gestreckten Armen langsam absenken, bis der Rücken waagerecht ist, 3 Sätze mit 3 bis 5 Wiederholungen und 2 im
+    Tank. Steigerung: erst die Wiederholungen bis 5 in allen Sätzen, dann langsamer absenken (3, 4, 5 Sekunden); nach
+    3 × 5 mit 5 Sekunden ist wieder der Tuck Front Lever dran, hält er dann noch nicht, geht es von vorn los
+    (`logik/vorstufe.ts`). Belege: Exzentrisches Training steigert die Kraft mindestens so gut wie konzentrisches
+    (Roig et al. 2009, Meta-Analyse, mäßige Evidenz); Wiederholungsdauern von 0,5 bis 8 Sekunden bringen ähnlich viel
+    Muskelaufbau (Schoenfeld et al. 2015, Meta-Analyse). Studien zu Negativen als Vorstufe zum Front Lever gibt es
+    nicht, das ist Trainerpraxis. Sätze, Wiederholungen und Steigerung hat der Inhaber vorgegeben; die Tempostufen, die
+    Reserve von 2 und die Rückkehr zum Halten sind eigene Ableitung. Ungewohntes Absenken macht anfangs mehr
+    Muskelkater, der nach der ersten Einheit deutlich nachlässt (Wiederholungseffekt, gut belegt), deshalb der
+    vorsichtige Einstieg mit 3 Sekunden. Die Fassung mit Band bleibt im Katalog, steht aber nicht mehr im Plan.
+  - *Dauerhafte Tausche gelten auch für Vorstufen (ab 0.61):* Wer eine Vorstufe mit „Immer tauschen“ oder im Chat
+    dauerhaft ersetzt, bekommt seinen Ersatz; ist sie nur ausgeschlossen, bleibt die Planübung. Vorher wurde ein
+    dauerhafter Ersatz der Vorstufe übergangen, weil sie erst nach dem Ersatz eingesetzt wurde.
   - *Handstand an der Wand unter 2,40 m:* Die nötige Raumhöhe sinkt von 2,50 auf 2,30 m, weil er mit der Brust zur Wand
     unter 2,40 m gehalten wurde (eigene Schätzung). Freie Kick-ups brauchen weiter 2,50 m; darunter bleibt es das ganze
     Jahr beim Handstand an der Wand, später länger und mit Schultertippen (eigene Ableitung).
@@ -349,6 +360,8 @@ Nur mit Lebenswelt und nur für den Inhaber: oben rechts im Training ein Sprechb
 
 Ab 0.52 ändert der Chat die laufende Einheit sofort (Wunsch des Inhabers, 15.12.2026): Übung tauschen, Sätze, Wiederholungen, Sekunden oder Reserve anpassen, offene Sätze weglassen, eine Übung anhängen. Die App schickt dafür die Übungen des Tages mit Nummer und ID und je Stelle bis zu acht Ersatzübungen, die an diesem Ort erlaubt sind; Claude darf nur diese IDs nehmen, die App prüft das noch einmal (`logik/kiAenderung.ts`). Abgehakte Sätze bleiben immer, getauscht wird nach dem ersten abgehakten Satz nicht mehr an Ort und Stelle, sondern die restlichen Sätze kommen mit der neuen Übung ans Ende. Während Claude antwortet, ist der Bildschirm grau mit Ladebalken; danach zeigt eine Meldung die Änderungen mit „Rückgängig“. Die Änderungen gelten nur für heute und bleiben im Entwurf des Tages, auch vor dem Start. Künftige Tage, Steigerung, Prozente und Tests ändert der Chat nicht, das bleibt ein Wunsch für die Prüfung am Abend.
 
+Ab 0.61 kann der Chat eine Übung dauerhaft tauschen (Wunsch des Inhabers, 31.12.2026: Eine Notiz, dass der Tuck Front Lever mit Band nicht geht, landete nur als Wunsch und die Übung kam wieder). Sagt man, dass eine Übung generell nicht geht (Material passt nicht, auf absehbare Zeit zu schwer, Schmerz), tauscht Claude mit `dauerhaft`; die App merkt sich das wie „Immer tauschen“ (`ersatz` und `ausgeschlossen`), „Rückgängig“ nimmt es zurück. Außerdem gehen die dauerhaften Tausche und die Notizen nach dem Training der letzten 60 Tage mit in den Chat, damit Claude ausgeschlossene Übungen nicht wieder vorschlägt. Das ist eine Frage der Bedienung, keine Planänderung im Sinne der Prüfregel: Getauscht wird nur gegen Übungen, die der Katalog für denselben Platz erlaubt.
+
 Beleg: Die Vorgabe am Tag nach der eigenen Leistung anzupassen (Last oder Umfang nach Reserve und Tagesform), bringt in Studien mindestens so viel Kraft wie feste Vorgaben (Hickmott 2022, Meta-Analyse, mäßige Evidenz; Helms 2016). Dass Claude eine leichtere Stufe wählt, wenn eine Vorgabe deutlich nicht zu schaffen ist, folgt daraus. Welche Stufe oder Ersatzübung im Einzelfall passt, ist Trainerwissen von Claude und nicht einzeln belegt; deshalb nur Übungen desselben Bewegungsmusters aus dem Katalog, und alles ist rückgängig zu machen.
 
 Den Claude-Schlüssel trägt man unter Profil, Gruppe App, „Chat mit Claude“ ein. Er geht einmal an die Datenbank, wird dort bei Anthropic geprüft und gespeichert; die App behält ihn nicht.
@@ -399,6 +412,7 @@ Den Claude-Schlüssel trägt man unter Profil, Gruppe App, „Chat mit Claude“
 - Halperin I et al. (2022): Accuracy in Predicting Repetitions to Task Failure in Resistance Exercise: A Scoping Review and Exploratory Meta-analysis. *Sports Medicine* 52(2), 377–390.
 - Plotkin D et al. (2022): Progressive overload without progressing load? The effects of load or repetition progression on muscular adaptations. *PeerJ* 10, e14142.
 - Wilk M, Zajac A, Tufano JJ (2021): The Influence of Movement Tempo During Resistance Training on Muscular Strength and Hypertrophy Responses: A Review. *Sports Medicine* 51(8), 1629–1650.
+- Roig M, O'Brien K, Kirk G, Murray R, McKinnon P, Shadgan B, Reid WD (2009): The effects of eccentric versus concentric resistance training on muscle strength and mass in healthy adults: a systematic review with meta-analyses. *British Journal of Sports Medicine* 43(8), 556–568.
 - Schoenfeld BJ, Ogborn DI, Krieger JW (2015): Effect of repetition duration during resistance training on muscle hypertrophy: a systematic review and meta-analysis. *Sports Medicine* 45(4), 577–585.
 - Hickmott LM et al. (2022): The Effect of Load and Volume Autoregulation on Muscular Strength and Hypertrophy: A Systematic Review and Meta-Analysis. *Sports Medicine – Open* 8, 9.
 - Travis SK et al. (2020): Tapering and Peaking Maximal Strength for Powerlifting Performance: A Review. *Sports* 8(9), 125.

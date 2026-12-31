@@ -16,6 +16,8 @@ export interface ChatAenderung {
   wdh_bis: number | null
   sekunden: number | null
   rir: number | null
+  /** tauschen: auch in den folgenden Einheiten (die Übung geht für ihn generell nicht, z. B. Material oder zu schwer) */
+  dauerhaft?: boolean | null
 }
 
 type Eingabe = Satz & { fertig: boolean }
@@ -38,6 +40,8 @@ export interface Ergebnis<S> {
   texte: string[]
   /** Was nicht ging und warum */
   abgelehnt: string[]
+  /** Dauerhaft getauscht: von welcher Übung zu welcher (die App merkt sich das wie „Immer tauschen“) */
+  dauerhaft: { von: string; nach: string }[]
 }
 
 const BELASTUNG: Record<Uebung["belastung"], string> = { gewicht: "mit Gewicht", wiederholungen: "Wiederholungen", zeit: "Halten in Sekunden", distanz: "Strecke in Metern" }
@@ -126,6 +130,7 @@ export function aenderungenAnwenden<S extends Eingabe>(plaetze: Platz[], saetze:
   const SS = saetze.map((x) => [...x])
   const texte: string[] = []
   const abgelehnt: string[] = []
+  const dauerhaft: { von: string; nach: string }[] = []
   const rang = { tauschen: 0, vorgabe: 0, hinzufuegen: 1, weglassen: 2 }
   const sortiert = [...liste].sort((a, b) => rang[a.art] - rang[b.art])
   const n = plaetze.length
@@ -158,6 +163,8 @@ export function aenderungenAnwenden<S extends Eingabe>(plaetze: Platz[], saetze:
     if (a.art === "tauschen") {
       const alt = P[i]
       if (u.id === alt.uebung.id) continue
+      if (a.dauerhaft) dauerhaft.push({ von: alt.uebung.id, nach: u.id })
+      const auchKuenftig = a.dauerhaft ? ", auch in den nächsten Einheiten" : ""
       const rest = offen(SS[i])
       if (rest === SS[i].length) {
         // Noch nichts abgehakt: an Ort und Stelle tauschen
@@ -167,11 +174,12 @@ export function aenderungenAnwenden<S extends Eingabe>(plaetze: Platz[], saetze:
         if (hatVorgabe(a)) ({ p, ss } = vorgabeSetzen(p, ss, a, h))
         P[i] = p
         SS[i] = ss
-        texte.push(alt.uebung.name + " → " + u.name + ", " + kurzVorgabe(p, ss.length))
+        texte.push(alt.uebung.name + " → " + u.name + ", " + kurzVorgabe(p, ss.length) + auchKuenftig)
       } else {
         // Schon Sätze abgehakt: die bleiben bei der alten Übung, der Rest kommt mit der neuen ans Ende
         if (!rest) {
-          abgelehnt.push(alt.uebung.name + " ist schon fertig, da gibt es nichts mehr zu tauschen.")
+          if (a.dauerhaft) texte.push(alt.uebung.name + ": ab der nächsten Einheit " + u.name)
+          else abgelehnt.push(alt.uebung.name + " ist schon fertig, da gibt es nichts mehr zu tauschen.")
           continue
         }
         SS[i] = SS[i].filter((s) => s.fertig)
@@ -181,7 +189,7 @@ export function aenderungenAnwenden<S extends Eingabe>(plaetze: Platz[], saetze:
         if (hatVorgabe(a)) ({ p, ss } = vorgabeSetzen(p, ss, a, h))
         P.push(p)
         SS.push(ss)
-        texte.push(alt.uebung.name + ": restliche Sätze als " + u.name + " am Ende, " + kurzVorgabe(p, ss.length))
+        texte.push(alt.uebung.name + ": restliche Sätze als " + u.name + " am Ende, " + kurzVorgabe(p, ss.length) + auchKuenftig)
       }
       continue
     }
@@ -200,5 +208,5 @@ export function aenderungenAnwenden<S extends Eingabe>(plaetze: Platz[], saetze:
     SS.push(ss)
     texte.push("Neu dazu: " + u.name + ", " + kurzVorgabe(p, ss.length))
   }
-  return { plaetze: P, saetze: SS, texte, abgelehnt }
+  return { plaetze: P, saetze: SS, texte, abgelehnt, dauerhaft }
 }
