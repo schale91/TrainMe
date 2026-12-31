@@ -3642,7 +3642,7 @@ export const RUECKEN: UebungVoll[] = [
         "Mehrere kurze, saubere Halteversuche bringen mehr als ein langer, wackliger.",
         "Hältst du 3 Sätze zu 10 bis 15 Sekunden sauber, öffne die Hüfte etwas: Das ist die nächste Stufe, der Advanced Tuck."
       ],
-      varianten: "Leichter: Füße auf einer Box abstützen oder ein Band unter der Hüfte. Schwerer: Advanced Tuck mit flachem Rücken und offener Hüfte, dann ein Bein gestreckt.",
+      varianten: "Leichter: Tuck-Front-Lever-Negative (aus dem Kopfüberhang langsam absenken) oder ein Band unter der Hüfte. Schwerer: Advanced Tuck mit flachem Rücken und offener Hüfte, dann ein Bein gestreckt.",
       sicherheit: "Bei Schmerzen in Schulter oder Ellbogen abbrechen. Unter einer niedrigen Decke reichen Ringe auf Brusthöhe: Dann bleiben Kopf und Knie sicher unter der Decke."
     }
   },
@@ -3684,10 +3684,57 @@ export const RUECKEN: UebungVoll[] = [
       ],
       tipps: [
         "Wähle das Band so, dass du die Zeit mit 3 bis 5 Sekunden Reserve hältst. TrainMe schlägt nach jedem Satz ein stärkeres oder schwächeres Band vor.",
-        "Hältst du alle Sätze 8 Sekunden mit dem schwächsten Band, kommt im Plan wieder der Tuck Front Lever ohne Band."
+        "Sind deine Bänder zu lang und tragen nicht mehr, sobald die Hüfte oben ist, nimm Tuck-Front-Lever-Negative. Die stehen dann auch im Plan."
       ],
-      varianten: "Leichter: stärkeres Band oder Füße auf einer Box. Schwerer: schwächeres Band, dann der Tuck Front Lever ohne Band.",
+      varianten: "Leichter: stärkeres Band oder Tuck-Front-Lever-Negative. Schwerer: schwächeres Band, dann der Tuck Front Lever ohne Band.",
       sicherheit: "Das Band fest um die Stange legen und auf Risse prüfen. Bei Schmerzen in Schulter oder Ellbogen abbrechen."
+    }
+  },
+  {
+    id: "front_lever_tuck_negativ",
+    name: "Tuck-Front-Lever-Negative",
+    auch: ["Tuck Front Lever Negatives", "Exzentrischer Tuck Front Lever", "Front Lever Negative gehockt"],
+    muster: "rumpf",
+    art: "kraft",
+    muskeln: ["latissimus", "bauch"],
+    sekundaer: ["oberer_ruecken", "schulter_hinten", "unterarm", "hueftbeuger"],
+    geraete: [["klimmzugstange"], ["schlingentrainer"]],
+    belastung: "wiederholungen",
+    hoehe_cm: 200,
+    gelenke: { schulter: 1, ellbogen: 1 },
+    stufe: 2,
+    schwerer: "front_lever_tuck",
+    hinweis: "Aus dem Kopfüberhang mit gestreckten Armen in 3 bis 5 Sekunden absenken, bis der Rücken waagerecht ist.",
+    info: {
+      kurz: "Die Vorstufe zum Tuck Front Lever ohne Hilfsmittel: Du startest kopfüber mit angezogenen Knien, die Hüfte über den Schultern, und senkst dich mit gestreckten Armen langsam ab, bis der Rücken waagerecht unter der Stange liegt. Beim Absenken bist du stärker als beim Halten, deshalb gelingt das oft schon, bevor die Haltung hält.",
+      ausfuehrung: [
+        "Greif die Stange schulterbreit im Obergriff oder die Ringe im neutralen Griff und häng dich mit gestreckten Armen aus.",
+        "Zieh die Knie zur Brust und roll dich nach hinten in den Kopfüberhang, bis die Hüfte über den Schultern ist. Die Arme bleiben gestreckt, die Knie dicht an der Brust.",
+        "Zieh die Schulterblätter nach unten und spann den Bauch an.",
+        "Drück die gestreckten Arme gegen die Stange und senk dich langsam ab, so dass sich der Oberkörper nach vorn neigt, bis der Rücken waagerecht liegt. Zähl dabei mit: 3 bis 5 Sekunden.",
+        "Ist der Rücken waagerecht, lass dich zurück in den Hang sinken. Das ist eine Wiederholung.",
+        "Für die nächste Wiederholung wieder in den Kopfüberhang hochrollen. Geht das nicht mehr sauber, ist der Satz vorbei."
+      ],
+      atmung: "Oben im Kopfüberhang einatmen und den Bauch fest machen, beim Absenken langsam ausatmen statt zu pressen.",
+      fehler: [
+        "Ellbogen beugen sich: Dann arbeitet der Bizeps statt des Latissimus. Lieber weniger Wiederholungen mit gestreckten Armen.",
+        "Zu schnell absenken: Unter 3 Sekunden fällt man eher, als dass man bremst. Langsam zählen.",
+        "Knie lösen sich von der Brust: Der Hebel wird länger und die Übung schwerer als geplant.",
+        "Schultern rutschen zu den Ohren: Schulterblätter vor dem Absenken nach unten ziehen.",
+        "Mit Schwung hochrollen: Ruhig in den Kopfüberhang, sonst fehlt die Spannung beim Absenken."
+      ],
+      vorteile: [
+        "Kräftigt Latissimus und Rumpf mit gestreckten Armen genau auf dem Weg in die Haltung des Tuck Front Levers.",
+        "Braucht kein Band und keine Erhöhung, nur Stange oder Ringe.",
+        "Lässt sich fein steigern: erst mehr Wiederholungen, dann langsamer absenken."
+      ],
+      tipps: [
+        "Steigerung im Plan: Schaffst du in allen Sätzen 5 Wiederholungen, senkst du beim nächsten Mal eine Sekunde langsamer ab, von 3 bis 5 Sekunden. Nach 3 × 5 mit 5 Sekunden ist wieder der Tuck Front Lever dran.",
+        "Unten kurz versuchen zu halten: Jede Sekunde in der Waagerechten zählt.",
+        "Ungewohntes Absenken macht anfangs mehr Muskelkater, das legt sich nach der ersten Einheit."
+      ],
+      varianten: "Leichter: kürzer absenken, nur bis etwa 45 Grad. Schwerer: langsamer absenken oder unten 1 bis 2 Sekunden halten, dann der Tuck Front Lever.",
+      sicherheit: "Bei Schmerzen in Schulter oder Ellbogen abbrechen. Im Kopfüberhang auf ausreichend Platz zur Decke und unter dem Kopf achten, darunter eine Matte."
     }
   },
   {
