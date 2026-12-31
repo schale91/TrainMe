@@ -315,6 +315,39 @@ export function ersatzAmOrt(u: Uebung, ort: Ort | undefined, profil: Pick<Profil
   return kandidaten.reduce((a, b) => (punkte(b) > punkte(a) ? b : a))
 }
 
+/** Braucht die Übung in jeder Ausführung dieses Gerät? */
+const brauchtImmer = (u: Uebung, g: Geraet) => u.geraete.length > 0 && u.geraete.every((x) => x.indexOf(g) >= 0)
+
+/** Latzug statt Klimmzug, wenn die Stange im Supersatz belegt ist */
+const LATZUG_STATT: Record<string, string> = { klimmzug_untergriff: "latzug_untergriff", klimmzug: "latzug", klimmzug_neutral: "latzug_neutral" }
+
+/**
+ * Supersatz aus einer Übung am Rack (z. B. Frontkniebeuge) und einer an der Klimmzugstange geht nicht, wenn die Stange am
+ * Rack hängt, wie in den meisten Kellern (Wunsch des Inhabers, 31.12.2026). Dann kommt im Supersatz der passende Latzug
+ * statt des Klimmzugs, wenn es am Ort einen gibt (Vorschlag des Inhabers), sonst beide nacheinander mit ihrer Pause.
+ * Belege: Supersätze bringen auf Dauer ähnlich viel Kraft und Muskel wie normale Sätze und sparen nur Zeit (Zhang et al.
+ * 2025, Meta-Analyse, mäßige Evidenz). Latzug und Klimmzug fordern den Latissimus ähnlich, aber nicht gleich (Doma et al.
+ * 2013, Vergleich der Muskelaktivität, schwache Evidenz); Klimmzüge bleiben an den anderen Tagen im Plan. 6 bis 10
+ * Wiederholungen beim Latzug sind eigene Ableitung.
+ * Gibt je Stelle die Latzug-Übung zurück und die Gruppen, die getrennt werden.
+ */
+export function rackUndStange(pus: PlanUebung[], ort: Ort | undefined, profil: Pick<Profil, "ausgeschlossen">): { statt: Record<number, string>; trennen: Set<string> } {
+  const statt: Record<number, string> = {}
+  const trennen = new Set<string>()
+  for (const g of Array.from(new Set(pus.map((p) => p.gruppe).filter((x): x is string => !!x)))) {
+    const idx = pus.map((p, i) => (p.gruppe === g ? i : -1)).filter((i) => i >= 0)
+    const u = (i: number) => planUebung(idVon(pus[i]))
+    if (!idx.some((i) => { const x = u(i); return !!x && brauchtImmer(x, "rack") })) continue
+    const stange = idx.find((i) => { const x = u(i); return !!x && brauchtImmer(x, "klimmzugstange") })
+    if (stange === undefined) continue
+    const alt = LATZUG_STATT[idVon(pus[stange])]
+    const lz = alt ? uebung(alt) : undefined
+    if (lz && ort && hauptgeraetDa(lz, ort) && profil.ausgeschlossen.indexOf(lz.id) < 0) statt[stange] = lz.id
+    else trennen.add(g)
+  }
+  return { statt, trennen }
+}
+
 /** Einheit für einen Plantag an einem Datum. lastenFuer: verfügbare Gewichte einer Übung am Ort. */
 export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum: string, ortIndex: number, lastenFuer: (u: Uebung) => number[]): Einheit {
   const eigens = daten.tagplan?.[String(tag.nr)]
@@ -322,8 +355,15 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
   const amPlatz = tag.uebungen.filter((pu) => pu.hinweis).length > 3
   // Hinweis je Übung: der aus dem Plan, bei einer Vorstufe ihr eigener
   const hinweisVon: (string | undefined)[] = tag.uebungen.map((pu) => pu.hinweis)
+  const amRack = rackUndStange(tag.uebungen.map((pu) => mitErsatz(daten, pu)), profil.orte[ortIndex], profil)
   const plaetze: Platz[] = tag.uebungen.map((pu0, i) => {
     let pu = mitErsatz(daten, pu0)
+    const lz = amRack.statt[i]
+    if (lz && !eigens?.tausch?.[String(i)]) {
+      const { prozent: _p, basis: _b, max_wdh: _m, wdh_text: _t, ...rest } = pu
+      pu = { ...rest, id: lz, name: uebung(lz)!.name, wdh_von: 6, wdh_bis: 10, rir: Math.max(2, pu.rir ?? 2) }
+      hinweisVon[i] = "Statt " + pu0.name + ", weil die Klimmzugstange am Rack hängt und dort die andere Übung des Supersatzes steht. Gewicht so wählen, dass " + pu.rir + " im Tank bleiben."
+    }
     // Nur für diesen Tag getauscht (Tag vorab angesehen und angepasst): geht vor dem dauerhaften Ersatz
     const tausch = eigens?.tausch?.[String(i)]
     if (tausch && uebung(tausch)) {
@@ -382,6 +422,15 @@ export function einheitAusPlan(profil: Profil, daten: Daten, tag: PlanTag, datum
     return p
   })
   const hinweise: string[] = []
+  for (const g of Array.from(amRack.trennen)) {
+    const teil = plaetze.filter((p) => p.gruppe === g)
+    for (const p of teil) {
+      delete p.gruppe
+      // Nacheinander: Die Zugübung mit Reserve braucht keine zwei Minuten (eigene Festlegung, spart die Zeit des Supersatzes zum Teil)
+      if (brauchtImmer(p.uebung, "klimmzugstange")) p.vorgabe = { ...p.vorgabe, pause_s: Math.min(p.vorgabe.pause_s, 90) }
+    }
+    hinweise.push(teil.map((p) => p.uebung.name).join(" und ") + " nacheinander statt im Supersatz: Die Klimmzugstange hängt am Rack. Erst alle Sätze der ersten Übung, dann die der zweiten.")
+  }
   if (tag.abschnitt || tag.woche) hinweise.push([daten.eigenerPlan?.name, tag.abschnitt, tag.woche ? "Woche " + tag.woche : ""].filter(Boolean).join(" · "))
   if (tag.hinweis) hinweise.push(tag.hinweis)
   if (!amPlatz) tag.uebungen.forEach((pu, i) => void (hinweisVon[i] && hinweise.push((hinweisVon[i] === pu.hinweis ? pu.name : plaetze[i].uebung.name) + ": " + hinweisVon[i])))

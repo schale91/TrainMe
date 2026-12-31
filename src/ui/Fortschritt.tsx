@@ -92,7 +92,7 @@ export function Kurve(props: { punkte: Punkt[]; einheit: string; hoehe?: number;
   )
 }
 
-function verlaufVon(protokoll: Protokoll[], id: string): Punkt[] {
+export function verlaufVon(protokoll: Protokoll[], id: string): Punkt[] {
   const proTag = new Map<string, number>()
   for (const p of protokoll) {
     if (p.uebung !== id) continue
@@ -116,8 +116,9 @@ function Kraft(props: { daten: Daten }) {
   const uebungen = useMemo(() => {
     const letzte: Record<string, string> = {}
     for (const p of daten.protokoll) if (!letzte[p.uebung] || letzte[p.uebung] < p.datum) letzte[p.uebung] = p.datum
+    // Nur Übungen mit einem Wert: Sätze nur mit Band als Hilfe (oder 0) ergeben keinen Punkt, eine leere Kurve stürzte ab
     return Object.keys(letzte)
-      .filter((id) => uebung(id))
+      .filter((id) => uebung(id) && verlaufVon(daten.protokoll, id).length > 0)
       .sort((a, b) => (letzte[a] < letzte[b] ? 1 : -1))
   }, [daten.protokoll])
 
